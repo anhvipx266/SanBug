@@ -1,4 +1,4 @@
-// Vẽ biểu tượng PNG không cần thư viện: con bọ pixel của trang, trên nền xanh của sân khấu.
+// Vẽ biểu tượng PNG không cần thư viện: con bọ pixel của trang, trên nền hồng của sân khấu.
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
@@ -23,7 +23,7 @@ function chunk(type, data) {
 // Cùng hình với favicon trong index.html. # thân, w mắt.
 const BUG = ['.#..#.', '######', '#w##w#', '######', '######', '#....#'];
 function png(size) {
-  const colors = { '#': [226, 71, 47], w: [255, 255, 255] }, bg = [23, 56, 44];
+  const colors = { '#': [255, 214, 231], w: [74, 35, 64] }, bg = [194, 53, 111];
   const rows = Buffer.alloc(size * (size * 3 + 1));
   // Giữ hình trong vùng an toàn để biểu tượng maskable không bị cắt.
   const cell = Math.floor((size * 0.56) / 6), left = Math.floor((size - cell * 6) / 2);

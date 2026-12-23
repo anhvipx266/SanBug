@@ -91,27 +91,30 @@ function md(text, links) {
 }
 
 /* ---------- Boss ---------- */
-// Nửa trái của hình, nửa phải soi gương. # thân, o tối, w mắt, p con ngươi, a điểm nhấn
+// Nửa trái của hình, nửa phải soi gương. # thân, o nét tối, w trắng, p mắt, a điểm nhấn, b má hồng
 const SPRITES = [
-  ["..a.....", "...a....", "....a###", "..######", ".##ww###", ".##wp###", "a#######", "aa##oooo", "..##owow", "aa######", "a..#####", "..a..a.."],
-  [".....###", "...#####", "..######", ".###ww##", ".###wp##", ".#######", "####ooo#", "a###oooo", "a###owoo", "a#######", ".##.###.", ".#...#.."],
-  ["aa......", ".aa.....", ".a######", "..######", "..#www##", "..#wpw##", "..######", "aa##owow", ".a##oooo", ".a######", "..##a##a", "..aa.aa."],
+  // mèo
+  [".#......", ".##.....", ".#a#..##", ".#######", "########", "##pw####", "##pp####", "#bb####a", "######o#", ".######o", "..######", "...##.##"],
+  // thỏ
+  ["...##...", "...#a...", "...#a...", "..######", ".#######", ".##pw###", ".##pp###", ".bb####a", ".#####o#", "..#####o", "..######", "...##.##"],
+  // gấu
+  [".##.....", "#aa#..##", ".#######", "########", "########", "##pw####", "##pp####", "#bb###ww", "######wa", ".#####wo", "..######", "...##.##"],
 ];
-const SKINS = [["#e2472f", "#8c2415", "#f2bd2c"], ["#5fb8d6", "#22566b", "#f7f1df"], ["#d8812b", "#7a4110", "#bfe06a"], ["#d66d97", "#7a2c4b", "#f2cf5b"], ["#9bbf3b", "#4a6114", "#f08a5d"]];
-const NAMES = ["Rò Rỉ Bộ Nhớ", "Vua Nil", "Kẻ Lệch Một", "Vòng Lặp Vô Tận", "Chúa Mì Ống", "Bóng Ma Null"];
+const SKINS = [["#ffa8cb", "#a8336b", "#fff3a6"], ["#d2b4ff", "#6a45a8", "#ffc2dd"], ["#a8ead2", "#33806a", "#ffb3cf"], ["#ffd0a8", "#a8623a", "#ff8fb8"], ["#fff6fa", "#c76b98", "#ff8fb8"]];
+const NAMES = ["Bé Bọ Rò Rỉ", "Bông Nil", "Mochi Lệch Một", "Kẹo Vòng Lặp", "Bánh Mì Ống", "Bé Ma Null"];
 const LINES = {
-  start: ["Code của bạn chạy được à? Để tôi xem.", "Tôi sống ở đây từ bản commit đầu tiên."],
-  hit: ["Á! Ai cho bạn đọc tài liệu?", "Đau đấy. Bạn có viết test à?", "Khoan, để tôi tái hiện lỗi đã.", "Lại một lỗ hổng bị vá…"],
-  crit: ["Chuỗi này ở đâu ra thế?!", "Dừng lại! Tôi xin rollback!"],
-  half: ["Suýt nữa thì trúng.", "Mới vá được một nửa thôi."],
-  miss: ["Hì, tôi lại sinh sôi rồi.", "Cứ đọc giải thích đi, tôi chờ.", "Câu này tôi giữ lại nhé."],
-  dead: ["Đã được sửa. Tạm biệt…"],
+  start: ["Hi hi, bắt được tớ không nào?", "Tớ trốn trong code của cậu lâu rồi đó nha."],
+  hit: ["Ui da! Cậu học bài thật à?", "Á, nhột quá!", "Khoan khoan, cho tớ thở tí!", "Hức, lại bị vá mất một lỗ…"],
+  crit: ["Cậu giỏi quá, tớ sợ rồi!", "Dừng lại đi mà, tớ xin đó!"],
+  half: ["Suýt trúng tớ rồi nha.", "Mới chạm được cái đuôi thôi."],
+  miss: ["Hì hì, trượt rồi nè!", "Đọc lời giải đi, tớ đợi cậu.", "Câu này tớ giữ nha!"],
+  dead: ["Tớ chịu thua… hẹn gặp lại nha!"],
 };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const bossOf = (name) => { const h = hash(name); return { sprite: SPRITES[(h >>> 13) % 3], skin: SKINS[(h >>> 4) % 5], name: NAMES[(h >>> 8) % 6] }; };
 function bossSvg(name) {
   const { sprite, skin } = bossOf(name);
-  const color = { "#": skin[0], o: skin[1], a: skin[2], w: "#fff", p: "#14281f" };
+  const color = { "#": skin[0], o: skin[1], a: skin[2], w: "#fff", p: "#4a2340", b: "#ff6fa5" };
   let r = "";
   sprite.forEach((half, y) => [...half, ...[...half].reverse()].forEach((c, x) => {
     if (color[c]) r += `<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${color[c]}" style="--dx:${((x - 7.5) * (1 + Math.random())).toFixed(1)}px;--dy:${((y - 8) * (1 + Math.random())).toFixed(1)}px"/>`;
@@ -120,7 +123,7 @@ function bossSvg(name) {
 }
 function confetti() {
   if (!prefs.fx) return;
-  const colors = ["#f2bd2c", "#e2472f", "#5fb8d6", "#6fd6a0"];
+  const colors = ["#ffc94d", "#ff8fb8", "#d2b4ff", "#a8ead2"];
   for (let i = 0; i < 60; i++) {
     const b = document.createElement("i");
     b.className = "bit"; b.style.background = colors[i % 4]; b.style.left = Math.random() * 100 + "vw"; b.style.top = "-12px";
@@ -149,8 +152,8 @@ const ICONS = {
     <g stroke="#ff8a6b" stroke-width="2" stroke-linecap="round"><path d="M21 26l-5-3M20.5 30.5H15M21.5 34.5l-4 4M33 26l5-3M33.5 30.5H39M32.5 34.5l4 4M25 18l-2.5-4M29 18l2.5-4"/></g><circle cx="27" cy="20.5" r="4" fill="#a8321f"/><path fill="#ff6a4d" d="M27 22c-5 0-7 4-7 8.5s3 8.5 7 8.5z"/><path fill="#d03c26" d="M27 22c5 0 7 4 7 8.5s-3 8.5-7 8.5z"/>
     <path class="ray" stroke="#c9f4ff" stroke-width="2.5" d="M11 27h32"/><circle cx="27" cy="27" r="19" stroke="#5fc8e8" stroke-width="5"/><path stroke="#e2f9ff" stroke-width="2.5" stroke-linecap="round" d="M9.5 21A18.5 18.5 0 0 1 21 9.5"/></g>`,
   undo: `<g class="turn"><path stroke="#8a57d6" stroke-width="8" stroke-linecap="round" d="M17.9 19.9A20 20 0 1 1 14.7 44"/><path stroke="#d9bdff" stroke-width="2.5" stroke-linecap="round" d="M22 14.400A22 22 0 0 1 53 27.5"/><path fill="#b98af5" stroke="#b98af5" stroke-width="3" stroke-linejoin="round" d="M7 31l2.5-19.5L26 28z"/></g><circle cx="32" cy="34" r="12" fill="#efe3ff"/><path fill="#cdb0f5" d="M32 22a12 12 0 0 1 0 24z"/><path stroke="#432470" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 26v8l5.5 3.5"/>`,
-  double: `<g class="swords" stroke="#0f2a20" stroke-width="1.2" stroke-linejoin="round"><g transform="rotate(-45 32 32)"><g class="s1">${SWORD}</g></g><g transform="rotate(45 32 32)"><g class="s2">${SWORD}</g></g></g>`,
-  shield: `<path fill="#0b2a1e" d="M32 4l24 8v19c0 14-10 23-24 30C18 54 8 45 8 31V12z"/><path fill="#9df5c8" d="M32 10L13.5 16v15c0 11 7.5 18 18.5 23.5z"/><path fill="#46bb86" d="M32 10l18.5 6v15c0 11-7.5 18-18.5 23.5z"/><path fill="#fff" d="M32 19l-2.9 8-8.5.3 6.7 5.200-2.400 8.200 7.100-4.800z"/><path fill="#d5f7e5" d="M32 19l2.9 8 8.5.3-6.7 5.200 2.400 8.200-7.100-4.800z"/><path class="glint" fill="#fff" d="M13.5 22l14-11.5 5-.5-19 17z"/>`,
+  double: `<g class="swords" stroke="#4a2340" stroke-width="1.2" stroke-linejoin="round"><g transform="rotate(-45 32 32)"><g class="s1">${SWORD}</g></g><g transform="rotate(45 32 32)"><g class="s2">${SWORD}</g></g></g>`,
+  shield: `<path fill="#4a2340" d="M32 4l24 8v19c0 14-10 23-24 30C18 54 8 45 8 31V12z"/><path fill="#9df5c8" d="M32 10L13.5 16v15c0 11 7.5 18 18.5 23.5z"/><path fill="#46bb86" d="M32 10l18.5 6v15c0 11-7.5 18-18.5 23.5z"/><path fill="#fff" d="M32 19l-2.9 8-8.5.3 6.7 5.200-2.400 8.200 7.100-4.800z"/><path fill="#d5f7e5" d="M32 19l2.9 8 8.5.3-6.7 5.200 2.400 8.200-7.100-4.800z"/><path class="glint" fill="#fff" d="M13.5 22l14-11.5 5-.5-19 17z"/>`,
 };
 const icon = (k) => `<svg class="ico" viewBox="0 0 64 64" fill="none" aria-hidden="true">${ICONS[k]}</svg>`;
 
@@ -425,7 +428,7 @@ function play() {
       <div class="combo pts"><span>Điểm</span><b id="points"></b></div>
     </aside>
     <section class="q"></section></div>`;
-  if (S.hp <= 0) { $(".boss").classList.add("dead"); $(".say").textContent = "Boss đã gục. Làm nốt để chốt điểm nhé."; }
+  if (S.hp <= 0) { $(".boss").classList.add("dead"); $(".say").textContent = "Bé đã chịu thua rồi. Làm nốt để chốt điểm nhé."; }
   applyPrefs(); stats(); orbit(); question();
 }
 function stats() {
