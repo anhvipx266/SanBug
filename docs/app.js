@@ -1,4 +1,4 @@
-import { api } from "./data.mjs?v=0afda786";
+import { api } from "./data.mjs?v=e00b58e8";
 const $ = (s, el = document) => el.querySelector(s);
 const main = $("#main");
 let ST; // stats.mjs, nạp sau khi biết server là bản mới
@@ -531,8 +531,10 @@ function question() {
     grow();
     $("#reveal").onclick = () => reveal(q);
   }
-  $("#input").insertAdjacentHTML("beforeend", `<div class="row skip"><button class="btn quiet" id="skip">Bỏ qua</button><span class="soft small"><span class="keyhint">phím S · </span>tính là chưa đúng</span></div>`);
-  $("#skip").onclick = () => skip(q);
+  if (S.i < S.queue.length - 1) { // câu cuối thì không còn chỗ nào để dời
+    $("#input").insertAdjacentHTML("beforeend", `<div class="row skip"><button class="btn quiet" id="skip">Để sau</button><span class="soft small"><span class="keyhint">phím S · </span>câu này sẽ quay lại ở cuối</span></div>`);
+    $("#skip").onclick = () => skip(q);
+  }
   if (S.aid?.id !== q.id) S.aid = null;
   S.aid?.out.forEach(drop);
   drawPowers(); asked = Date.now();
@@ -599,19 +601,15 @@ function reveal(q) {
   $(".grade button").focus({ preventScroll: true });
   $("#result").scrollIntoView({ block: "nearest", behavior: prefs.fx ? "smooth" : "auto" });
 }
+// Để sau: câu này chuyển xuống cuối lượt và sẽ được hỏi lại, không tính là sai.
 function skip(q) {
-  if (locked) return;
-  locked = true;
-  if (q.type === "choice") main.querySelectorAll(".opt").forEach((b) => { b.disabled = true; if (Number(b.dataset.o) === q.correct) b.classList.add("ok"); });
-  else {
-    if (!S.retry) tick();
-    $("#text").readOnly = true;
-    $("#reveal").parentElement.hidden = true;
-    $("#result").innerHTML = `<div class="answer"><h2>Đáp án mẫu</h2><div class="md">${md(q.explain, test.links)}</div></div><div class="row grade"></div>`;
-  }
-  settle(q, "no", null, true);
+  if (locked || S.i >= S.queue.length - 1) return;
+  if (!S.retry) tick();
+  S.queue = [...S.queue.slice(0, S.i), ...S.queue.slice(S.i + 1), q.id];
+  save(); question();
+  $("#live").textContent = "Đã để câu này xuống cuối.";
 }
-function settle(q, mark, chosen, skipped = false) {
+function settle(q, mark, chosen) {
   $(".skip")?.remove();
   if (S.retry) S.fixes[q.id] = mark; else S.answers[q.id] = { mark, chosen };
   if (!S.retry && q.type === "choice") tick();
@@ -641,7 +639,7 @@ function settle(q, mark, chosen, skipped = false) {
   if (prefs.fx) navigator.vibrate?.(mark === "ok" ? 15 : mark === "half" ? [10, 40, 10] : [30, 60, 30]); // rung nhẹ trên điện thoại Android
   if (saved) sfx.shield(); else if (double && dmg) sfx.double(); else if (mark === "ok") sfx.hit(S.combo); else if (mark === "half") sfx.half(); else sfx.miss();
 
-  const title = { ok: S.combo >= 3 ? `Đúng, ${S.combo} câu liên tiếp` : "Đúng", half: helped ? "Đúng nhờ power, tính một phần" : "Đúng một phần", no: skipped ? "Đã bỏ qua" : "Chưa đúng" }[mark];
+  const title = { ok: S.combo >= 3 ? `Đúng, ${S.combo} câu liên tiếp` : "Đúng", half: helped ? "Đúng nhờ power, tính một phần" : "Đúng một phần", no: "Chưa đúng" }[mark];
   $("#live").textContent = [title, ...(prefs.game ? news : [])].join(". ");
   const last = S.i >= S.queue.length;
   if (q.type === "choice") $("#result").innerHTML = `<div class="answer ${{ ok: "good", no: "bad", half: "" }[mark]}"><h2>${title}</h2><div class="md">${md(q.explain, test.links)}</div></div><div class="row next"></div>`;
@@ -760,7 +758,7 @@ document.addEventListener("keydown", (e) => {
 applyPrefs();
 async function boot() {
   try {
-    ST = await import("./stats.mjs?v=0afda786");
+    ST = await import("./stats.mjs?v=e00b58e8");
   } catch (e) {
     main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`;
     $("#again").onclick = boot;
