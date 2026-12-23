@@ -2,7 +2,7 @@
 
 Web làm test dạng game (đánh boss, power, điểm, thống kê). Bản tĩnh, chạy trên GitHub Pages, không có máy chủ.
 
-- Đề lấy từ vault Knowledge (`tests/năm/tháng/*.md`), gom thành `docs/data/tests.json`.
+- Đề nằm trong `tests/*.md` của thư mục này, gom thành `docs/data/tests.json`. Hiện chỉ có một bài: Định giá doanh nghiệp, 135 câu.
 - Điểm và lượt đang làm dở chỉ nằm trong trình duyệt của từng máy (localStorage). Xóa dữ liệu trình duyệt là mất.
 - **Mọi thứ trong `docs/` là công khai, kể cả đáp án.** Đừng soạn đề chứa thông tin riêng tư.
 
@@ -10,13 +10,13 @@ Web làm test dạng game (đánh boss, power, điểm, thống kê). Bản tĩn
 
 | Việc | Lệnh |
 |---|---|
-| Gom lại đề từ vault | `npm run sync` |
+| Gom lại đề sau khi sửa `tests/*.md` | `npm run sync` |
 | Xem thử trên máy | `npm run dev` rồi mở http://localhost:8920/san-bug/ |
 | Test | `npm test` |
 | Vẽ lại biểu tượng | `node scripts/icons.mjs` |
 
-Vault mặc định ở `D:\Data\Knowledge\Knowledge`; đổi bằng biến môi trường `SANBUG_VAULT`.
-Bước gom đề dùng chung bộ đọc đề `tests/app/parse.mjs` của vault.
+Định dạng đề: `## Tên phần`, `### 1. Câu hỏi`, lựa chọn `- A. ...`, đáp án trong `> [!success]- Đáp án` mở đầu bằng `> **B.** giải thích`.
+Trong đề dùng được bảng Markdown và công thức đơn giản trong `$...$` (`\frac`, `\text`, chỉ số `_` `^`, vài ký hiệu như `\times`, `\approx`).
 
 ## Đăng bài test mới
 
@@ -36,5 +36,5 @@ Repo công khai, **Settings > Pages > Deploy from a branch**, nhánh `main`, th�
 ## Khác với web chạy trên máy trong vault
 
 - Không ghi vào `tests/Kết quả.md`.
-- Liên kết tới trang wiki mở bằng `obsidian://open?vault=...`, chỉ chạy trên máy có vault đó.
+- Không đọc đề từ vault; đề của vault không có ở đây.
 - Phần giao diện (`docs/app.js`, `style.css`, `stats.mjs`) là bản sao từ `tests/app/` của vault ngày 2026-12-23. Sửa ở một nơi thì nơi kia không tự đổi theo.

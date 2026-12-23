@@ -26,29 +26,34 @@ for (const k of ["game", "sound", "fx"]) $(`#t-${k}`).onclick = () => { prefs[k]
 
 /* ---------- Âm thanh ---------- */
 let audio;
-function beep(notes, type = "square") {
+// Tiếng chuông nhỏ: sóng sin kèm một bội âm tắt nhanh. Mỗi nốt là [tần số, lúc bắt đầu, độ dài, tần số trượt tới].
+function beep(notes, vol = .1) {
   if (!prefs.sound) return;
   try {
     audio ??= new AudioContext();
     audio.resume();
-    notes.forEach(([freq, at, len]) => {
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
-    });
+    for (const [freq, at, len, to] of notes) {
+      const t = audio.currentTime + at;
+      for (const [mult, gain, decay] of [[1, vol, len], [3, vol * .18, len * .4]]) {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(freq * mult, t);
+        if (to) o.frequency.exponentialRampToValueAtTime(to * mult, t + len);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .012); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + decay + .02);
+      }
+    }
   } catch {} // máy không có loa thì thôi
 }
 const sfx = {
-  hit: (c) => { const f = 330 * 2 ** (Math.min(c, 12) / 12); beep([[f, 0, .1], [f * 1.5, .08, .16]]); },
-  half: () => beep([[330, 0, .14]]),
-  miss: () => beep([[180, 0, .16], [130, .13, .26]], "triangle"),
-  scan: () => beep([[523, 0, .07], [659, .09, .07], [784, .18, .07], [1047, .27, .18]], "sine"),
-  undo: () => beep([[784, 0, .07], [622, .07, .07], [494, .14, .07], [392, .21, .2]], "triangle"),
-  double: () => beep([[220, 0, .08], [880, .02, .1], [262, .14, .08], [1047, .16, .2]]),
-  shield: () => beep([[262, 0, .3], [392, .04, .3], [523, .08, .36]], "triangle"),
-  off: () => beep([[330, 0, .08]], "sine"),
-  win: () => beep([[392, 0, .14], [523, .13, .14], [659, .26, .14], [784, .39, .4]]),
+  hit: (c) => { const f = 784 * 2 ** (Math.min(c, 12) / 12); beep([[f, 0, .16], [f * 1.5, .08, .3]]); },
+  half: () => beep([[659, 0, .22, 587]]),
+  miss: () => beep([[440, 0, .2, 392], [330, .16, .34, 277]], .08),
+  scan: () => beep([[1047, 0, .12], [1319, .07, .12], [1568, .14, .12], [2093, .21, .35]], .07),
+  undo: () => beep([[1568, 0, .12], [1319, .07, .12], [1047, .14, .12], [784, .21, .35]], .07),
+  double: () => beep([[988, 0, .12], [1319, .05, .2], [988, .2, .12], [1568, .25, .4]], .08),
+  shield: () => beep([[523, 0, .5], [659, .05, .5], [784, .1, .5], [1047, .15, .7]], .06),
+  off: () => beep([[587, 0, .2, 440]], .06),
+  win: () => beep([[784, 0, .18], [988, .12, .18], [1175, .24, .18], [1568, .36, .5], [2093, .5, .6]]),
 };
 
 /* ---------- Markdown ---------- */
@@ -63,11 +68,39 @@ function highlight(code) {
   }
   return out + esc(code.slice(at));
 }
+// Công thức kiểu LaTeX đơn giản trong $...$: phân số, chỉ số trên dưới, vài ký hiệu.
+const SYMBOLS = { times: "×", Rightarrow: "⇒", approx: "≈", beta: "β", Delta: "Δ", sum: "Σ", infty: "∞", le: "≤", ge: "≥", ne: "≠", cdot: "·", alpha: "α", left: "", right: "" };
+function math(tex) {
+  let i = 0;
+  const group = () => { // sau "{", đọc tới "}" tương ứng
+    let depth = 1, from = ++i;
+    while (i < tex.length && depth) { if (tex[i] === "{") depth++; else if (tex[i] === "}") depth--; i++; }
+    return math(tex.slice(from, i - 1));
+  };
+  const arg = () => (tex[i] === "{" ? group() : esc(tex[i++] ?? ""));
+  let out = "";
+  while (i < tex.length) {
+    const c = tex[i];
+    if (c === "\\") {
+      const name = tex.slice(i + 1).match(/^[a-zA-Z]+/)?.[0];
+      if (!name) { out += esc(tex[i + 1] === "," || tex[i + 1] === " " ? " " : tex[i + 1] ?? ""); i += 2; continue; }
+      i += name.length + 1;
+      if (name === "frac") out += `<span class="frac"><span>${arg()}</span><span>${arg()}</span></span>`;
+      else if (name === "text") out += arg();
+      else { out += SYMBOLS[name] ?? esc(name); if (tex[i] === " " && /^(Delta|sum|beta|alpha|left|right)$/.test(name)) i++; }
+    } else if (c === "_") { i++; out += `<sub>${arg()}</sub>`; }
+    else if (c === "^") { i++; out += `<sup>${arg()}</sup>`; }
+    else if (c === "{") out += group();
+    else { out += c === "-" ? "−" : esc(c); i++; }
+  }
+  return out;
+}
 function inline(text, links) {
   const kept = [];
   const keep = (html) => `\u0001${kept.push(html) - 1}\u0002`;
   const open = (key, label) => links[key] ? `<a href="obsidian://open?vault=${encodeURIComponent(test?.vault ?? "")}&file=${encodeURIComponent(links[key])}">${esc(label)}</a>` : esc(label);
   let s = text
+    .replace(/\$((?:\\.|[^$\\\n])+)\$/g, (_, m) => keep(`<span class="math">${math(m)}</span>`))
     .replace(/`([^`]+)`/g, (_, c) => keep(`<code>${esc(c)}</code>`))
     .replace(/\[\[([^\]]+)\]\]/g, (_, w) => keep(open(w, w.split("|").at(-1))))
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, l, u) => keep(/^https?:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>` : open(u, l)));
@@ -79,8 +112,17 @@ function md(text, links) {
   return text.split(/^(```[^\n]*\n[\s\S]*?\n```)$/m).map((part) => {
     const code = part.match(/^```[^\n]*\n([\s\S]*?)\n```$/);
     if (code) return `<pre tabindex="0"><code>${highlight(code[1])}</code></pre>`;
-    let html = "", list = false;
-    for (const l of part.split("\n")) {
+    let html = "", list = false, rows = [];
+    const table = () => {
+      if (!rows.length) return;
+      const [head, ...body] = rows.filter((c) => !c.every((x) => /^:?-+:?$/.test(x)));
+      const num = (x) => /^[\d.,%\s+−-]+$/.test(x);
+      html += `<div class="scroll" tabindex="0"><table><thead><tr>${head.map((c) => `<th>${inline(c, links)}</th>`).join("")}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td${num(c) ? ' class="num"' : ""}>${inline(c, links)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      rows = [];
+    };
+    for (const l of [...part.split("\n"), ""]) {
+      if (/^\s*\|.*\|\s*$/.test(l)) { if (list) { html += "</ul>"; list = false; } rows.push(l.trim().slice(1, -1).split("|").map((c) => c.trim())); continue; }
+      table();
       const item = l.match(/^\s*(?:[-*]|\d+\.) (.+)/);
       if (list && !item) { html += "</ul>"; list = false; }
       if (item) { if (!list) html += "<ul>"; list = true; html += `<li>${inline(item[1], links)}</li>`; }
@@ -146,14 +188,20 @@ const POWERS = {
   double: { key: "E", name: "Đòn kép", text: "Gấp đôi điểm và sát thương." },
   shield: { key: "R", name: "Khiên", text: "Trả lời sai vẫn giữ chuỗi đúng." },
 };
-const SWORD = `<path fill="#fff3cf" d="M32-4l-4.5 8v38H32z"/><path fill="#f2bd2c" d="M32-4l4.5 8v38H32z"/><path fill="#e2472f" d="M21 41h22l-2 6H23z"/><path fill="#ff8a6b" d="M21 41h22l-.7 2H21.7z"/><path fill="#a8321f" d="M29.5 47h5v10h-5z"/><circle cx="32" cy="60" r="4" fill="#f2bd2c"/>`;
+const WAND = `<rect x="29.5" y="20" width="5" height="41" rx="2.5" fill="#ff8fb8"/><rect x="29.5" y="20" width="2.2" height="41" rx="1.1" fill="#ffd3e4"/><path fill="#ffc94d" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round" d="M32-2l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.3L32 19l-8.4 4.6 1.8-9.3-6.9-6.5 9.4-1.2z"/><circle cx="29.5" cy="9.5" r="1.1" fill="#7a4b00"/><circle cx="34.5" cy="9.5" r="1.1" fill="#7a4b00"/><path stroke="#7a4b00" stroke-width="1" stroke-linecap="round" d="M30.5 12.5q1.5 1.5 3 0"/>`;
 const ICONS = {
-  scan: `<g class="lens"><path stroke="#2a7f9f" stroke-width="10" stroke-linecap="round" d="M43 43l13 13"/><path stroke="#a5e4f7" stroke-width="2.5" stroke-linecap="round" d="M45.5 42.5l11 11"/><circle cx="27" cy="27" r="19" fill="#0d3444"/>
-    <g stroke="#ff8a6b" stroke-width="2" stroke-linecap="round"><path d="M21 26l-5-3M20.5 30.5H15M21.5 34.5l-4 4M33 26l5-3M33.5 30.5H39M32.5 34.5l4 4M25 18l-2.5-4M29 18l2.5-4"/></g><circle cx="27" cy="20.5" r="4" fill="#a8321f"/><path fill="#ff6a4d" d="M27 22c-5 0-7 4-7 8.5s3 8.5 7 8.5z"/><path fill="#d03c26" d="M27 22c5 0 7 4 7 8.5s-3 8.5-7 8.5z"/>
-    <path class="ray" stroke="#c9f4ff" stroke-width="2.5" d="M11 27h32"/><circle cx="27" cy="27" r="19" stroke="#5fc8e8" stroke-width="5"/><path stroke="#e2f9ff" stroke-width="2.5" stroke-linecap="round" d="M9.5 21A18.5 18.5 0 0 1 21 9.5"/></g>`,
-  undo: `<g class="turn"><path stroke="#8a57d6" stroke-width="8" stroke-linecap="round" d="M17.9 19.9A20 20 0 1 1 14.7 44"/><path stroke="#d9bdff" stroke-width="2.5" stroke-linecap="round" d="M22 14.400A22 22 0 0 1 53 27.5"/><path fill="#b98af5" stroke="#b98af5" stroke-width="3" stroke-linejoin="round" d="M7 31l2.5-19.5L26 28z"/></g><circle cx="32" cy="34" r="12" fill="#efe3ff"/><path fill="#cdb0f5" d="M32 22a12 12 0 0 1 0 24z"/><path stroke="#432470" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 26v8l5.5 3.5"/>`,
-  double: `<g class="swords" stroke="#4a2340" stroke-width="1.2" stroke-linejoin="round"><g transform="rotate(-45 32 32)"><g class="s1">${SWORD}</g></g><g transform="rotate(45 32 32)"><g class="s2">${SWORD}</g></g></g>`,
-  shield: `<path fill="#4a2340" d="M32 4l24 8v19c0 14-10 23-24 30C18 54 8 45 8 31V12z"/><path fill="#9df5c8" d="M32 10L13.5 16v15c0 11 7.5 18 18.5 23.5z"/><path fill="#46bb86" d="M32 10l18.5 6v15c0 11-7.5 18-18.5 23.5z"/><path fill="#fff" d="M32 19l-2.9 8-8.5.3 6.7 5.200-2.400 8.200 7.100-4.800z"/><path fill="#d5f7e5" d="M32 19l2.9 8 8.5.3-6.7 5.200 2.400 8.200-7.100-4.800z"/><path class="glint" fill="#fff" d="M13.5 22l14-11.5 5-.5-19 17z"/>`,
+  // Kính lúp hồng soi một bé bọ rùa
+  scan: `<g class="lens"><path stroke="#ff8fb8" stroke-width="9" stroke-linecap="round" d="M43 43l12 12"/><path stroke="#ffd3e4" stroke-width="3" stroke-linecap="round" d="M45.5 43.5l8.5 8.5"/><circle cx="27" cy="27" r="19" fill="#ecfaff"/>
+    <path stroke="#4a2340" stroke-width="1.8" stroke-linecap="round" d="M24 15l-2.5-4M30 15l2.5-4"/><circle cx="27" cy="18.5" r="5.5" fill="#4a2340"/><ellipse cx="27" cy="29" rx="10.5" ry="10" fill="#ff6f91"/><path stroke="#4a2340" stroke-width="1.5" d="M27 19.5v19"/>
+    <circle cx="22" cy="26.5" r="2.1" fill="#4a2340"/><circle cx="32" cy="26.5" r="2.1" fill="#4a2340"/><circle cx="23.5" cy="33.5" r="1.7" fill="#4a2340"/><circle cx="30.5" cy="33.5" r="1.7" fill="#4a2340"/><circle cx="24.8" cy="17.8" r="1.2" fill="#fff"/><circle cx="29.2" cy="17.8" r="1.2" fill="#fff"/>
+    <path class="ray" stroke="#5fc8e8" stroke-width="2.5" d="M11 27h32"/><circle cx="27" cy="27" r="19" stroke="#5fc8e8" stroke-width="5"/><path stroke="#fff" stroke-width="2.5" stroke-linecap="round" d="M9.5 21A18.5 18.5 0 0 1 21 9.5"/></g>
+    <path fill="#ffc94d" d="M55 6l1.7 4.3L61 12l-4.3 1.7L55 18l-1.7-4.3L49 12l4.3-1.7z"/>`,
+  // Đồng hồ má hồng với mũi tên quay ngược
+  undo: `<g class="turn"><path stroke="#b98af5" stroke-width="7" stroke-linecap="round" d="M17.9 19.9A20 20 0 1 1 14.7 44"/><path fill="#b98af5" stroke="#b98af5" stroke-width="3" stroke-linejoin="round" d="M7 31l2.5-19.5L26 28z"/></g><circle cx="32" cy="34" r="13.5" fill="#fff" stroke="#e3d0ff" stroke-width="2"/><path stroke="#4a2340" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M32 25.5v7l4.5 2"/><circle cx="24.5" cy="38.5" r="2.4" fill="#ffb3cf"/><circle cx="39.5" cy="38.5" r="2.4" fill="#ffb3cf"/><path stroke="#4a2340" stroke-width="1.6" stroke-linecap="round" d="M29 40q3 3 6 0"/>`,
+  // Hai cây đũa phép ngôi sao bắt chéo
+  double: `<g class="swords"><g transform="rotate(-42 32 34)"><g class="s1">${WAND}</g></g><g transform="rotate(42 32 34)"><g class="s2">${WAND}</g></g></g><path fill="#fff" d="M32 50l1.2 3L36 54l-2.8 1L32 58l-1.2-3L28 54l2.8-1z"/>`,
+  // Khiên hình trái tim biết cười
+  shield: `<path fill="#7fe3b4" stroke="#2f9e73" stroke-width="3" stroke-linejoin="round" d="M32 57C13 43.5 6 32 6 22a13 13 0 0 1 26-3.5A13 13 0 0 1 58 22c0 10-7 21.5-26 35z"/><path fill="#c5f7df" d="M13 22a7 7 0 0 1 7-7 1.5 1.5 0 0 1 0 3 4 4 0 0 0-4 4 1.5 1.5 0 0 1-3 0z"/><circle cx="24.5" cy="29" r="2.3" fill="#1d5c43"/><circle cx="39.5" cy="29" r="2.3" fill="#1d5c43"/><circle cx="20" cy="34.5" r="2.8" fill="#ffb3cf"/><circle cx="44" cy="34.5" r="2.8" fill="#ffb3cf"/><path stroke="#1d5c43" stroke-width="2" stroke-linecap="round" d="M27.5 35q4.5 4.5 9 0"/><path class="glint" fill="#fff" d="M12 24l13-11h5L13 28z"/>`,
 };
 const icon = (k) => `<svg class="ico" viewBox="0 0 64 64" fill="none" aria-hidden="true">${ICONS[k]}</svg>`;
 
@@ -385,7 +433,7 @@ function card(t) {
       <label>Phạm vi<select name="part"><option value="">Cả bài</option>
         ${t.weak.length ? `<option value="weak">Các câu còn sai (${t.weak.length})</option>` : ""}
         ${t.sections.map((s) => `<option value="${esc(s.name)}">${esc(s.name)} (${s.count})</option>`).join("")}</select></label>
-      <label>Số câu<select name="size"><option value="0">Tất cả</option><option value="5">5 câu</option><option value="10">10 câu</option><option value="15">15 câu</option></select></label>
+      <label>Số câu<select name="size"><option value="0">Tất cả</option><option value="5">5 câu</option><option value="10">10 câu</option><option value="20">20 câu</option><option value="40">40 câu</option></select></label>
       ${run ? `<button class="btn main resume">Làm tiếp câu ${Math.min(run.i + 1, run.queue.length)}/${run.queue.length}</button><button class="btn go">Làm lượt mới</button>` : `<button class="btn main go">Bắt đầu</button>`}
     </div>` : ""}</div></article>`;
 }
@@ -448,7 +496,7 @@ function question() {
   const seen = S.queue.slice(0, S.i);
   $(".q").innerHTML = `
     <div class="meta"><span>${S.retry ? "Làm lại câu sai" : esc(q.section ?? "")}</span><span>${S.i + 1}/${S.queue.length}</span></div>
-    <div class="progress" aria-hidden="true">${S.queue.map((id, i) => `<i class="${seen.includes(id) ? marks[id] : i === S.i ? "now" : ""}"></i>`).join("")}</div>
+    <div class="progress${S.queue.length > 60 ? " many" : ""}" aria-hidden="true">${S.queue.map((id, i) => `<i class="${seen.includes(id) ? marks[id] : i === S.i ? "now" : ""}"></i>`).join("")}</div>
     <h1 tabindex="-1">${inline(q.prompt, test.links)}</h1>
     ${q.body ? `<div class="body md">${md(q.body, test.links)}</div>` : ""}
     <div id="input"></div>${S.retry ? "" : `<div class="powers" role="group" aria-label="Power"></div>`}<div id="result"></div>`;

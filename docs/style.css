@@ -97,7 +97,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 40px) 64
 .progress i.ok { background: var(--hit); } .progress i.no { background: var(--miss); } .progress i.half { background: var(--gold); }
 .progress i.now { background: var(--ink); }
 .meta { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; color: var(--soft); }
-.q h1 { font-size: clamp(1.25rem, 2.4vw, 1.55rem); line-height: 1.35; margin-bottom: 18px; text-wrap: pretty; }
+.q h1 { overflow-wrap: anywhere; font-size: clamp(1.25rem, 2.4vw, 1.55rem); line-height: 1.35; margin-bottom: 18px; text-wrap: pretty; }
 .opts { display: grid; gap: 10px; margin: 0 0 18px; }
 .opt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; align-items: center; text-align: left; background: var(--sheet); border: 2px solid var(--line); border-radius: 18px; padding: 12px 16px 12px 12px; overflow-wrap: anywhere; box-shadow: var(--shadow); }
 .opt kbd { display: grid; place-items: center; height: 34px; border-radius: 50%; background: var(--page); font: 700 1rem var(--display); }
@@ -149,15 +149,16 @@ details[open] summary { margin-bottom: 12px; }
 .powers kbd { position: absolute; left: 8px; top: 8px; min-width: 22px; border-radius: 5px; background: #0005; font: 600 .8rem/22px var(--display); color: var(--stage-soft); }
 .powers button:not(:disabled):hover { border-color: var(--p); transform: translateY(-3px); }
 .powers button:not(:disabled):active { transform: scale(.96); }
-.powers button[aria-pressed=true] { border-color: var(--p); background: color-mix(in srgb, var(--p) 22%, var(--stage)); box-shadow: 0 0 18px -2px var(--p); }
-.powers button[aria-pressed=true] small { color: var(--stage-ink); }
+.powers button[aria-pressed=true] { border-color: var(--p); background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 3px var(--p), 0 0 18px -2px var(--p); }
+.powers button[aria-pressed=true] small { color: var(--soft); }
+.powers button[aria-pressed=true] kbd { background: var(--page); color: var(--soft); }
 .powers button[aria-pressed=true]::after { content: "Bật"; position: absolute; right: 8px; top: 8px; padding: 0 8px; border-radius: 999px; background: var(--p); color: #4a2340; font: 700 .75rem/22px var(--display); }
 .powers button:disabled { cursor: default; opacity: .45; }
 .ico { display: block; overflow: visible; }
 .ico * { transform-box: view-box; }
 .ico :is(.turn, .s1, .s2, .lens) { transform-origin: 32px 32px; }
 .ico .turn { transform-origin: 32px 34px; }
-.ico .swords { transform: scale(1.08); transform-origin: 32px 32px; }
+.ico .swords { transform: scale(1.12); transform-origin: 32px 34px; }
 .ico .ray, .ico .glint { opacity: 0; }
 .powers button:not(:disabled):hover .lens { animation: lens 1.4s ease-in-out infinite; }
 .powers button:not(:disabled):hover .ray { animation: ray 1.4s ease-in-out infinite; }
@@ -215,7 +216,7 @@ details[open] summary { margin-bottom: 12px; }
 
 /* Thống kê */
 .stats { --viz: #c2356f; }
-@media (prefers-color-scheme: dark) { .stats { --viz: #f778a8; } }
+@media (prefers-color-scheme: dark) { .stats { --viz: #ec6399; } }
 .stats h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 12px 0 20px; }
 .stats h2 { font-size: 1.2rem; }
 .hero { font: 700 clamp(3rem, 8vw, 4rem)/1.1 var(--text); margin-bottom: 12px; }
@@ -274,3 +275,16 @@ th, td { text-align: left; padding: 7px 18px 7px 0; border-bottom: 1px solid var
   .hbars .hit { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
 .calm *, .calm *::before { animation: none !important; transition: none !important; }
+
+/* Công thức và bảng trong đề */
+.math { white-space: nowrap; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .86em; line-height: 1.25; margin: 0 .15em; }
+.frac > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 .3em; }
+.frac > span:last-child { padding: 0 .3em; }
+.opt .math, .answer .math, .q .body .math { white-space: normal; }
+.md .scroll { margin-bottom: 0; }
+.md table { font-size: .95rem; }
+.md th { color: var(--soft); font-weight: 600; }
+.q h1 .frac { font-size: .8em; }
+.progress.many { gap: 1px; }
+@media (max-width: 560px) { .progress.many { gap: 0; } .progress.many i { border-radius: 0; } }

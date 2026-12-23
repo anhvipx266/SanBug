@@ -67,7 +67,7 @@ export async function api(url, body) {
     case "test": {
       const t = tests.find((x) => x.name === u.searchParams.get("name"));
       if (!t) throw new Error("Không tìm thấy bài test.");
-      return { ...t, vault };
+      return { ...t, vault: vault ?? "" };
     }
     case "stats":
       return { attempts: all, tests: tests.map((t) => ({ name: t.name, title: t.title, questions: t.questions.map(({ id, section, prompt }) => ({ id, section, prompt })) })) };
