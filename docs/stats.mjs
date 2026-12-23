@@ -7,7 +7,7 @@ export function pointsFor(mark, combo, double) {
   const base = mark === "ok" ? 100 * multiplier(combo) : mark === "half" ? 50 : 0;
   return Math.round(base) * (double ? 2 : 1);
 }
-const RANKS = ["Thực tập sinh", "Lập trình viên", "Thợ săn bug", "Kỹ sư chính", "Trưởng nhóm", "Kiến trúc sư", "Huyền thoại"];
+const RANKS = ["Mầm non", "Chăm ngoan", "Thợ săn điểm", "Học bá nhí", "Cao thủ", "Siêu sao", "Huyền thoại"];
 export function levelOf(xp) {
   const floor = (n) => 500 * n * (n - 1); // cấp 2 cần 1.000, cấp 3 cần 3.000, cấp 4 cần 6.000…
   let n = 1;

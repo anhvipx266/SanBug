@@ -1,4 +1,4 @@
-import { api } from "./data.mjs";
+import { api } from "./data.mjs?v=0afda786";
 const $ = (s, el = document) => el.querySelector(s);
 const main = $("#main");
 let ST; // stats.mjs, nạp sau khi biết server là bản mới
@@ -133,35 +133,54 @@ function md(text, links) {
 }
 
 /* ---------- Boss ---------- */
-// Nửa trái của hình, nửa phải soi gương. # thân, o nét tối, w trắng, p mắt, a điểm nhấn, b má hồng
-const SPRITES = [
-  // mèo
-  [".#......", ".##.....", ".#a#..##", ".#######", "########", "##pw####", "##pp####", "#bb####a", "######o#", ".######o", "..######", "...##.##"],
-  // thỏ
-  ["...##...", "...#a...", "...#a...", "..######", ".#######", ".##pw###", ".##pp###", ".bb####a", ".#####o#", "..#####o", "..######", "...##.##"],
-  // gấu
-  [".##.....", "#aa#..##", ".#######", "########", "########", "##pw####", "##pp####", "#bb###ww", "######wa", ".#####wo", "..######", "...##.##"],
-];
-const SKINS = [["#ffa8cb", "#a8336b", "#fff3a6"], ["#d2b4ff", "#6a45a8", "#ffc2dd"], ["#a8ead2", "#33806a", "#ffb3cf"], ["#ffd0a8", "#a8623a", "#ff8fb8"], ["#fff6fa", "#c76b98", "#ff8fb8"]];
-const NAMES = ["Bé Bọ Rò Rỉ", "Bông Nil", "Mochi Lệch Một", "Kẹo Vòng Lặp", "Bánh Mì Ống", "Bé Ma Null"];
+// Boss là các bé thú vẽ bằng vector. Mỗi bài một loài, một màu và một tên, tính từ tên bài.
+const SPECIES = ["cat", "bunny", "bear", "chick", "frog"];
+// [thân, viền, phần sáng]
+const SKINS = [["#ffb3d1", "#d9628f", "#fff0f6"], ["#d9c2ff", "#8f6bd1", "#f6efff"], ["#b5efd8", "#4fae8a", "#ecfff7"], ["#ffd6b0", "#d98a4f", "#fff4e8"], ["#fff3d6", "#d9a94f", "#ffffff"], ["#bfe3ff", "#5a9bd4", "#f0f9ff"]];
+const NAMES = ["Mochi", "Bông Gòn", "Kẹo Dẻo", "Bánh Flan", "Sữa Dâu", "Đậu Đỏ"];
 const LINES = {
-  start: ["Hi hi, bắt được tớ không nào?", "Tớ trốn trong code của cậu lâu rồi đó nha."],
-  hit: ["Ui da! Cậu học bài thật à?", "Á, nhột quá!", "Khoan khoan, cho tớ thở tí!", "Hức, lại bị vá mất một lỗ…"],
+  start: ["Hi hi, bắt được tớ không nào?", "Tớ đợi cậu nãy giờ đó nha!"],
+  hit: ["Ui da! Cậu học bài thật à?", "Á, nhột quá!", "Khoan khoan, cho tớ thở tí!", "Hức, cậu giỏi ghê…"],
   crit: ["Cậu giỏi quá, tớ sợ rồi!", "Dừng lại đi mà, tớ xin đó!"],
   half: ["Suýt trúng tớ rồi nha.", "Mới chạm được cái đuôi thôi."],
   miss: ["Hì hì, trượt rồi nè!", "Đọc lời giải đi, tớ đợi cậu.", "Câu này tớ giữ nha!"],
   dead: ["Tớ chịu thua… hẹn gặp lại nha!"],
 };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const bossOf = (name) => { const h = hash(name); return { sprite: SPRITES[(h >>> 13) % 3], skin: SKINS[(h >>> 4) % 5], name: NAMES[(h >>> 8) % 6] }; };
+const bossOf = (name) => { const h = hash(name); return { kind: SPECIES[(h >>> 13) % 5], skin: SKINS[(h >>> 4) % 6], name: NAMES[(h >>> 8) % 6] }; };
 function bossSvg(name) {
-  const { sprite, skin } = bossOf(name);
-  const color = { "#": skin[0], o: skin[1], a: skin[2], w: "#fff", p: "#4a2340", b: "#ff6fa5" };
-  let r = "";
-  sprite.forEach((half, y) => [...half, ...[...half].reverse()].forEach((c, x) => {
-    if (color[c]) r += `<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${color[c]}" style="--dx:${((x - 7.5) * (1 + Math.random())).toFixed(1)}px;--dy:${((y - 8) * (1 + Math.random())).toFixed(1)}px"/>`;
-  }));
-  return `<svg viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  const { kind, skin: [fill, line, pale] } = bossOf(name);
+  const ink = "#4a2340", pink = "#ff9ec4", frog = kind === "frog";
+  const shape = `fill="${fill}" stroke="${line}" stroke-width="3" stroke-linejoin="round"`;
+  const pair = (s) => `${s}<g transform="translate(120 0) scale(-1 1)">${s}</g>`; // vẽ bên trái, soi gương sang phải
+  const ex = frog ? 36 : 41, ey = frog ? 31 : 58;
+  const back = {
+    cat: pair(`<path ${shape} d="M20 46L25 13l27 17z"/><path fill="${pink}" d="M28 36l2.5-14 13 8.5z"/>`),
+    bunny: pair(`<ellipse ${shape} cx="42" cy="20" rx="9.5" ry="23" transform="rotate(-9 42 20)"/><ellipse fill="${pink}" cx="42" cy="22" rx="4" ry="15" transform="rotate(-9 42 22)"/>`),
+    bear: pair(`<circle ${shape} cx="24" cy="33" r="13"/><circle fill="${pale}" cx="24" cy="33" r="6"/>`),
+    chick: `<path ${shape} d="M60 27q-10-14-1-18q-1 7 5 5q-1-6 6-6q-1 8-5 19z"/>` + pair(`<ellipse ${shape} cx="13" cy="72" rx="8" ry="13" transform="rotate(18 13 72)"/>`),
+    frog: pair(`<circle ${shape} cx="36" cy="32" r="15"/>`),
+  }[kind];
+  const front = {
+    cat: pair(`<path stroke="${line}" stroke-width="2" stroke-linecap="round" d="M9 60l13 2M10 70l12-2"/>`) + `<path fill="${pink}" d="M57 63h6l-3 3.5z"/>`,
+    bunny: `<rect x="56.5" y="71" width="7" height="6" rx="1.5" fill="#fff" stroke="${line}" stroke-width="1.5"/>`,
+    bear: `<ellipse cx="60" cy="70" rx="15" ry="11" fill="${pale}"/><ellipse cx="60" cy="64.5" rx="4.5" ry="3.2" fill="${ink}"/>`,
+    chick: "", frog: "",
+  }[kind];
+  const mouth = kind === "chick"
+    ? `<path fill="#ffb347" stroke="#d98a4f" stroke-width="2" stroke-linejoin="round" d="M53 65h14l-7 8z"/>`
+    : `<path class="idle-only" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="${frog ? "M42 68q18 12 36 0" : "M53 68q3.5 4.5 7 0q3.5 4.5 7 0"}"/>
+       <path class="laugh-only" fill="#ff6f91" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round" d="M52 67q8 12 16 0z"/>
+       <ellipse class="hurt-only" cx="60" cy="71" rx="3.5" ry="4" fill="${ink}"/>`;
+  const eyes = `<g class="idle-only blink">${pair(`<ellipse cx="${ex}" cy="${ey}" rx="6" ry="7.5" fill="${ink}"/>`)}
+      <circle cx="${ex + 2}" cy="${ey - 3}" r="2.4" fill="#fff"/><circle cx="${122 - ex}" cy="${ey - 3}" r="2.4" fill="#fff"/><circle cx="${ex - 2}" cy="${ey + 3.5}" r="1.2" fill="#fff"/><circle cx="${118 - ex}" cy="${ey + 3.5}" r="1.2" fill="#fff"/></g>
+    <g fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <g class="laugh-only">${pair(`<path d="M${ex - 6} ${ey + 3}q6-9 12 0"/>`)}</g><g class="hurt-only">${pair(`<path d="M${ex - 5} ${ey - 5}l10 5-10 5"/>`)}</g></g>`;
+  return `<svg class="pal" viewBox="0 0 120 110" fill="none" aria-hidden="true"><ellipse cx="60" cy="104" rx="36" ry="5" fill="#0000002b"/>
+    ${back}<ellipse ${shape} cx="60" cy="62" rx="46" ry="38"/><ellipse cx="60" cy="82" rx="24" ry="13" fill="${pale}" opacity=".8"/>
+    <ellipse cx="35" cy="38" rx="9" ry="5" fill="#fff" opacity=".5" transform="rotate(-28 35 38)"/>
+    ${pair(`<ellipse ${shape} cx="40" cy="97" rx="11" ry="6.5"/>`)}${front}
+    ${pair(`<ellipse cx="${frog ? 26 : 28}" cy="${frog ? 62 : 69}" rx="7" ry="4.2" fill="#ff8fb8" opacity=".75"/>`)}${eyes}${mouth}</svg>`;
 }
 function confetti() {
   if (!prefs.fx) return;
@@ -183,10 +202,10 @@ let asked = 0;     // lúc câu hiện ra, để đo thời gian trả lời
 let leave = () => {}; // dọn trang thống kê khi rời đi
 // Power dùng không giới hạn: Quét lỗi bấm là chạy, ba power còn lại bật một lần, giữ tới khi tắt.
 const POWERS = {
-  scan: { key: "Q", name: "Quét lỗi", text: "Bỏ 2 lựa chọn sai. Đúng thì tính một phần." },
-  undo: { key: "W", name: "Hoàn tác", text: "Sai được chọn lại. Đúng lần hai tính một phần." },
-  double: { key: "E", name: "Đòn kép", text: "Gấp đôi điểm và sát thương." },
-  shield: { key: "R", name: "Khiên", text: "Trả lời sai vẫn giữ chuỗi đúng." },
+  scan: { key: "Q", name: "Kính lúp", text: "Bỏ 2 lựa chọn sai. Đúng thì tính một phần." },
+  undo: { key: "W", name: "Quay ngược", text: "Sai được chọn lại. Đúng lần hai tính một phần." },
+  double: { key: "E", name: "Đũa thần", text: "Gấp đôi điểm và sát thương." },
+  shield: { key: "R", name: "Trái tim", text: "Trả lời sai vẫn giữ chuỗi đúng." },
 };
 const WAND = `<rect x="29.5" y="20" width="5" height="41" rx="2.5" fill="#ff8fb8"/><rect x="29.5" y="20" width="2.2" height="41" rx="1.1" fill="#ffd3e4"/><path fill="#ffc94d" stroke="#fff3c4" stroke-width="1.2" stroke-linejoin="round" d="M32-2l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.3L32 19l-8.4 4.6 1.8-9.3-6.9-6.5 9.4-1.2z"/><circle cx="29.5" cy="9.5" r="1.1" fill="#7a4b00"/><circle cx="34.5" cy="9.5" r="1.1" fill="#7a4b00"/><path stroke="#7a4b00" stroke-width="1" stroke-linecap="round" d="M30.5 12.5q1.5 1.5 3 0"/>`;
 const ICONS = {
@@ -195,13 +214,13 @@ const ICONS = {
     <path stroke="#4a2340" stroke-width="1.8" stroke-linecap="round" d="M24 15l-2.5-4M30 15l2.5-4"/><circle cx="27" cy="18.5" r="5.5" fill="#4a2340"/><ellipse cx="27" cy="29" rx="10.5" ry="10" fill="#ff6f91"/><path stroke="#4a2340" stroke-width="1.5" d="M27 19.5v19"/>
     <circle cx="22" cy="26.5" r="2.1" fill="#4a2340"/><circle cx="32" cy="26.5" r="2.1" fill="#4a2340"/><circle cx="23.5" cy="33.5" r="1.7" fill="#4a2340"/><circle cx="30.5" cy="33.5" r="1.7" fill="#4a2340"/><circle cx="24.8" cy="17.8" r="1.2" fill="#fff"/><circle cx="29.2" cy="17.8" r="1.2" fill="#fff"/>
     <path class="ray" stroke="#5fc8e8" stroke-width="2.5" d="M11 27h32"/><circle cx="27" cy="27" r="19" stroke="#5fc8e8" stroke-width="5"/><path stroke="#fff" stroke-width="2.5" stroke-linecap="round" d="M9.5 21A18.5 18.5 0 0 1 21 9.5"/></g>
-    <path fill="#ffc94d" d="M55 6l1.7 4.3L61 12l-4.3 1.7L55 18l-1.7-4.3L49 12l4.3-1.7z"/>`,
+    <path class="twinkle" fill="#ffc94d" d="M55 5l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z"/><path class="twinkle" fill="#ff8fb8" d="M8 48l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z"/>`,
   // Đồng hồ má hồng với mũi tên quay ngược
-  undo: `<g class="turn"><path stroke="#b98af5" stroke-width="7" stroke-linecap="round" d="M17.9 19.9A20 20 0 1 1 14.7 44"/><path fill="#b98af5" stroke="#b98af5" stroke-width="3" stroke-linejoin="round" d="M7 31l2.5-19.5L26 28z"/></g><circle cx="32" cy="34" r="13.5" fill="#fff" stroke="#e3d0ff" stroke-width="2"/><path stroke="#4a2340" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M32 25.5v7l4.5 2"/><circle cx="24.5" cy="38.5" r="2.4" fill="#ffb3cf"/><circle cx="39.5" cy="38.5" r="2.4" fill="#ffb3cf"/><path stroke="#4a2340" stroke-width="1.6" stroke-linecap="round" d="M29 40q3 3 6 0"/>`,
+  undo: `<g class="turn"><path stroke="#b98af5" stroke-width="7" stroke-linecap="round" d="M17.9 19.9A20 20 0 1 1 14.7 44"/><path fill="#b98af5" stroke="#b98af5" stroke-width="3" stroke-linejoin="round" d="M7 31l2.5-19.5L26 28z"/></g><circle cx="32" cy="34" r="13.5" fill="#fff" stroke="#e3d0ff" stroke-width="2"/><path stroke="#4a2340" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M32 25.5v7l4.5 2"/><circle cx="24.5" cy="38.5" r="2.4" fill="#ffb3cf"/><circle cx="39.5" cy="38.5" r="2.4" fill="#ffb3cf"/><path stroke="#4a2340" stroke-width="1.6" stroke-linecap="round" d="M29 40q3 3 6 0"/><path class="twinkle" fill="#ffc94d" d="M55 8l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z"/><path class="twinkle" fill="#d2b4ff" d="M9 50.5l1.1 2.4 2.4 1.1-2.4 1.1-1.1 2.4-1.1-2.4-2.4-1.1 2.4-1.1z"/>`,
   // Hai cây đũa phép ngôi sao bắt chéo
-  double: `<g class="swords"><g transform="rotate(-42 32 34)"><g class="s1">${WAND}</g></g><g transform="rotate(42 32 34)"><g class="s2">${WAND}</g></g></g><path fill="#fff" d="M32 50l1.2 3L36 54l-2.8 1L32 58l-1.2-3L28 54l2.8-1z"/>`,
+  double: `<g class="swords"><g transform="rotate(-42 32 34)"><g class="s1">${WAND}</g></g><g transform="rotate(42 32 34)"><g class="s2">${WAND}</g></g></g><path class="twinkle" fill="#ff8fb8" d="M32 47l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z"/><path class="twinkle" fill="#ffe9a8" d="M32 4.5l1.1 2.4 2.4 1.1-2.4 1.1-1.1 2.4-1.1-2.4-2.4-1.1 2.4-1.1z"/>`,
   // Khiên hình trái tim biết cười
-  shield: `<path fill="#7fe3b4" stroke="#2f9e73" stroke-width="3" stroke-linejoin="round" d="M32 57C13 43.5 6 32 6 22a13 13 0 0 1 26-3.5A13 13 0 0 1 58 22c0 10-7 21.5-26 35z"/><path fill="#c5f7df" d="M13 22a7 7 0 0 1 7-7 1.5 1.5 0 0 1 0 3 4 4 0 0 0-4 4 1.5 1.5 0 0 1-3 0z"/><circle cx="24.5" cy="29" r="2.3" fill="#1d5c43"/><circle cx="39.5" cy="29" r="2.3" fill="#1d5c43"/><circle cx="20" cy="34.5" r="2.8" fill="#ffb3cf"/><circle cx="44" cy="34.5" r="2.8" fill="#ffb3cf"/><path stroke="#1d5c43" stroke-width="2" stroke-linecap="round" d="M27.5 35q4.5 4.5 9 0"/><path class="glint" fill="#fff" d="M12 24l13-11h5L13 28z"/>`,
+  shield: `<defs><linearGradient id="g-heart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6f2cf"/><stop offset="1" stop-color="#52cf99"/></linearGradient></defs><path fill="url(#g-heart)" stroke="#2f9e73" stroke-width="3" stroke-linejoin="round" d="M32 57C13 43.5 6 32 6 22a13 13 0 0 1 26-3.5A13 13 0 0 1 58 22c0 10-7 21.5-26 35z"/><path fill="#c5f7df" d="M13 22a7 7 0 0 1 7-7 1.5 1.5 0 0 1 0 3 4 4 0 0 0-4 4 1.5 1.5 0 0 1-3 0z"/><circle cx="24.5" cy="29" r="2.3" fill="#1d5c43"/><circle cx="39.5" cy="29" r="2.3" fill="#1d5c43"/><circle cx="20" cy="34.5" r="2.8" fill="#ffb3cf"/><circle cx="44" cy="34.5" r="2.8" fill="#ffb3cf"/><path stroke="#1d5c43" stroke-width="2" stroke-linecap="round" d="M27.5 35q4.5 4.5 9 0"/><path class="glint" fill="#fff" d="M12 24l13-11h5L13 28z"/><path class="twinkle" fill="#ffc94d" d="M56 4l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z"/><path class="twinkle" fill="#ff8fb8" d="M8 46.5l1.1 2.4 2.4 1.1-2.4 1.1-1.1 2.4-1.1-2.4-2.4-1.1 2.4-1.1z"/>`,
 };
 const icon = (k) => `<svg class="ico" viewBox="0 0 64 64" fill="none" aria-hidden="true">${ICONS[k]}</svg>`;
 
@@ -404,13 +423,13 @@ let page = 0;
 async function home() {
   const mine = ++page;
   S = test = null; leave(); leave = () => {};
-  document.title = "Săn bug";
+  document.title = "Mochi Quiz";
   main.innerHTML = `<p class="soft">Đang đọc các bài test…</p>`;
   let tests, runs;
   try { [tests, { attempts: runs }] = await Promise.all([api("/api/tests"), api("/api/stats")]); }
   catch (e) { if (mine === page) { main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`; $("#again").onclick = home; } return; }
   if (mine !== page) return;
-  main.innerHTML = `<div class="home"><h1>Hôm nay săn con nào?</h1>${runs.length ? `<section class="stage-panel">${ST.levelBar(ST.totalXp(runs))}</section>` : ""}${tests.length ? `<div class="tests">${tests.map(card).join("")}</div>` : `<p>Chưa có bài test nào.</p>`}</div>`;
+  main.innerHTML = `<div class="home"><h1>Hôm nay ôn bài với bé nào?</h1>${runs.length ? `<section class="stage-panel">${ST.levelBar(ST.totalXp(runs))}</section>` : ""}${tests.length ? `<div class="tests">${tests.map(card).join("")}</div>` : `<p>Chưa có bài test nào.</p>`}</div>`;
   tests.forEach((t, i) => {
     const el = main.querySelectorAll(".test")[i];
     const part = $("[name=part]", el), size = $("[name=size]", el);
@@ -465,11 +484,11 @@ async function resume(t) {
 
 /* ---------- Màn chơi ---------- */
 function play() {
-  document.title = `${test.title} – Săn bug`;
+  document.title = `${test.title} – Mochi Quiz`;
   main.innerHTML = `<div class="play">
-    <aside class="stage" aria-label="Boss">
+    <aside class="stage" aria-label="Bé thú">
       <h2>${esc(bossOf(S.name).name)}</h2>
-      <div><div class="hp"></div><div class="hpnum"><span>Máu</span><span id="hpnum"></span></div></div>
+      <div><div class="hp"></div><div class="hpnum"><span>Tim</span><span id="hpnum"></span></div></div>
       <div class="boss">${bossSvg(S.name)}</div>
       <p class="say">${esc(pick(LINES.start))}</p>
       <div class="combo"><span>Đúng liên tiếp</span><b id="combo"></b></div>
@@ -499,17 +518,21 @@ function question() {
     <div class="progress${S.queue.length > 60 ? " many" : ""}" aria-hidden="true">${S.queue.map((id, i) => `<i class="${seen.includes(id) ? marks[id] : i === S.i ? "now" : ""}"></i>`).join("")}</div>
     <h1 tabindex="-1">${inline(q.prompt, test.links)}</h1>
     ${q.body ? `<div class="body md">${md(q.body, test.links)}</div>` : ""}
-    <div id="input"></div>${S.retry ? "" : `<div class="powers" role="group" aria-label="Power"></div>`}<div id="result"></div>`;
+    <div id="input"></div>${S.retry ? "" : `<div class="powers" role="group" aria-label="Power"></div><p class="phint soft small" aria-hidden="true"></p>`}<div id="result"></div>`;
   if (q.type === "choice") {
     $("#input").innerHTML = `<div class="opts">${S.order[q.id].map((o, i) => `<button class="opt" data-o="${o}"><kbd>${i + 1}</kbd><span>${inline(q.options[o], test.links)}</span></button>`).join("")}</div>`;
     main.querySelectorAll(".opt").forEach((b) => { b.onclick = () => choose(q, Number(b.dataset.o)); });
   } else {
     $("#input").innerHTML = `<label class="sr" for="text">Câu trả lời của bạn</label><textarea id="text" placeholder="Gõ câu trả lời của bạn, ngắn gọn cũng được"></textarea>
-      <div class="row"><button class="btn main" id="reveal">Xem đáp án</button><span class="soft small">Ctrl + Enter</span></div>`;
+      <div class="row"><button class="btn main" id="reveal">Xem đáp án</button><span class="soft small keyhint">Ctrl + Enter</span></div>`;
     $("#text").value = S.retry ? "" : S.drafts[q.id] ?? "";
-    $("#text").oninput = (e) => { S.drafts[q.id] = e.target.value; save(); };
+    const grow = () => { const t = $("#text"); t.style.height = "auto"; t.style.height = `${t.scrollHeight + 4}px`; }; // câu trả lời dài vẫn thấy hết
+    $("#text").oninput = (e) => { S.drafts[q.id] = e.target.value; save(); grow(); };
+    grow();
     $("#reveal").onclick = () => reveal(q);
   }
+  $("#input").insertAdjacentHTML("beforeend", `<div class="row skip"><button class="btn quiet" id="skip">Bỏ qua</button><span class="soft small"><span class="keyhint">phím S · </span>tính là chưa đúng</span></div>`);
+  $("#skip").onclick = () => skip(q);
   if (S.aid?.id !== q.id) S.aid = null;
   S.aid?.out.forEach(drop);
   drawPowers(); asked = Date.now();
@@ -523,7 +546,7 @@ function drawPowers() {
   const box = $(".powers"), q = byId(S.queue[S.i]);
   if (!box) return;
   const at = document.activeElement?.dataset?.p;
-  box.innerHTML = Object.entries(POWERS).map(([k, p]) => `<button class="p-${k}" data-p="${k}" ${k === "scan" ? "" : `aria-pressed="${!!S.armed[k]}"`} ${canUse(k, q) ? "" : "disabled"}>${icon(k)}<strong>${p.name}</strong><small>${p.text}</small><kbd>${p.key}</kbd></button>`).join("");
+  box.innerHTML = Object.entries(POWERS).map(([k, p]) => `<button class="p-${k}" data-p="${k}" title="${p.text}" ${k === "scan" ? "" : `aria-pressed="${!!S.armed[k]}"`} ${canUse(k, q) ? "" : "disabled"}>${icon(k)}<strong>${p.name}</strong><small>${p.text}</small><kbd>${p.key}</kbd></button>`).join("");
   box.querySelectorAll("button").forEach((b) => { b.onclick = () => usePower(b.dataset.p); });
   if (at) $(`[data-p=${at}]`, box)?.focus({ preventScroll: true });
 }
@@ -538,6 +561,7 @@ function usePower(k) {
   } else S.armed[k] = !S.armed[k];
   const on = k === "scan" || S.armed[k];
   $("#live").textContent = `${POWERS[k].name}: ${k === "scan" ? "đã bỏ bớt lựa chọn sai" : on ? "đã bật" : "đã tắt"}`;
+  if ($(".phint")) $(".phint").textContent = on ? `${POWERS[k].name}: ${POWERS[k].text}` : "";
   sfx[on ? k : "off"](); save(); drawPowers();
   const orb = $(`.orb.p-${k}`), was = !on && orb && mid(orb);
   orbit();
@@ -550,7 +574,7 @@ function choose(q, o) {
     S.used++;
     S.aid = { id: q.id, out: [o] };
     drop(o); rewind(o); sfx.undo(); save(); drawPowers();
-    $("#result").innerHTML = `<p class="notice">Sai rồi, Hoàn tác đã cứu bạn. Chọn lại nhé.</p>`;
+    $("#result").innerHTML = `<p class="notice">Sai rồi, nhưng Quay ngược đã cứu bạn. Chọn lại nhé.</p>`;
     $("#live").textContent = "Sai rồi. Chọn lại một lần.";
     return;
   }
@@ -564,6 +588,7 @@ function choose(q, o) {
 }
 function reveal(q) {
   if (locked) return;
+  $(".skip")?.remove();
   if (!S.retry) tick();
   $("#text").readOnly = true;
   $("#reveal").parentElement.hidden = true;
@@ -574,7 +599,20 @@ function reveal(q) {
   $(".grade button").focus({ preventScroll: true });
   $("#result").scrollIntoView({ block: "nearest", behavior: prefs.fx ? "smooth" : "auto" });
 }
-function settle(q, mark, chosen) {
+function skip(q) {
+  if (locked) return;
+  locked = true;
+  if (q.type === "choice") main.querySelectorAll(".opt").forEach((b) => { b.disabled = true; if (Number(b.dataset.o) === q.correct) b.classList.add("ok"); });
+  else {
+    if (!S.retry) tick();
+    $("#text").readOnly = true;
+    $("#reveal").parentElement.hidden = true;
+    $("#result").innerHTML = `<div class="answer"><h2>Đáp án mẫu</h2><div class="md">${md(q.explain, test.links)}</div></div><div class="row grade"></div>`;
+  }
+  settle(q, "no", null, true);
+}
+function settle(q, mark, chosen, skipped = false) {
+  $(".skip")?.remove();
   if (S.retry) S.fixes[q.id] = mark; else S.answers[q.id] = { mark, chosen };
   if (!S.retry && q.type === "choice") tick();
   const double = !S.retry && !!S.armed.double, saved = !S.retry && mark === "no" && S.combo > 0 && !!S.armed.shield;
@@ -589,29 +627,32 @@ function settle(q, mark, chosen) {
   if (!S.retry) {
     const got = ST.pointsFor(mark, S.combo, double), bonus = alive && S.hp <= 0 ? ST.KILL_BONUS : 0;
     S.points += got + bonus;
-    if (got) news.push(`+${ST.fmt(got)} điểm${double ? " nhờ Đòn kép" : ""}`);
-    if (bonus) news.push(`+${bonus} điểm hạ boss`);
-    if (saved) news.push(`Khiên giữ lại chuỗi ${S.combo}`);
+    if (got) news.push(`+${ST.fmt(got)} điểm${double ? " nhờ Đũa thần" : ""}`);
+    if (bonus) news.push(`+${bonus} điểm thắng bé thú`);
+    if (saved) news.push(`Trái tim giữ lại chuỗi ${S.combo}`);
   }
   const helped = !!S.aid && !S.retry && mark === "half";
   S.aid = null;
   S.i++;
-  $(".powers")?.remove();
+  $(".powers")?.remove(); $(".phint")?.remove();
   save(); stats(); act(mark, dmg, alive);
   if (double && dmg) strike();
   if (saved) { block(); $(".combo").classList.add("kept"); }
+  if (prefs.fx) navigator.vibrate?.(mark === "ok" ? 15 : mark === "half" ? [10, 40, 10] : [30, 60, 30]); // rung nhẹ trên điện thoại Android
   if (saved) sfx.shield(); else if (double && dmg) sfx.double(); else if (mark === "ok") sfx.hit(S.combo); else if (mark === "half") sfx.half(); else sfx.miss();
 
-  const title = { ok: S.combo >= 3 ? `Đúng, ${S.combo} câu liên tiếp` : "Đúng", half: helped ? "Đúng nhờ power, tính một phần" : "Đúng một phần", no: "Chưa đúng" }[mark];
+  const title = { ok: S.combo >= 3 ? `Đúng, ${S.combo} câu liên tiếp` : "Đúng", half: helped ? "Đúng nhờ power, tính một phần" : "Đúng một phần", no: skipped ? "Đã bỏ qua" : "Chưa đúng" }[mark];
   $("#live").textContent = [title, ...(prefs.game ? news : [])].join(". ");
   const last = S.i >= S.queue.length;
   if (q.type === "choice") $("#result").innerHTML = `<div class="answer ${{ ok: "good", no: "bad", half: "" }[mark]}"><h2>${title}</h2><div class="md">${md(q.explain, test.links)}</div></div><div class="row next"></div>`;
   else $(".grade").classList.add("next");
-  $(".next").innerHTML = `<button class="btn main" id="next">${last ? "Xem kết quả" : "Câu tiếp"}</button><span class="soft small">Enter</span>${news.length ? `<span class="gain">${news.join(" · ")}</span>` : ""}`;
+  $(".next").innerHTML = `<button class="btn main" id="next">${last ? "Xem kết quả" : "Câu tiếp"}</button><span class="soft small keyhint">Enter</span>${news.length ? `<span class="gain">${news.join(" · ")}</span>` : ""}`;
   $("#next").onclick = next;
   main.querySelectorAll(".progress i")[S.i - 1].className = mark;
   $("#next").focus({ preventScroll: true });
-  $("#next").scrollIntoView({ block: "nearest", behavior: prefs.fx ? "smooth" : "auto" });
+  // Điện thoại: nút Câu tiếp đã dính đáy, nên cuộn tới đáp án đúng để đọc luôn lời giải bên dưới.
+  const phone = matchMedia("(max-width: 820px)").matches, to = (phone && $(".opt.ok, .answer")) || $("#next");
+  to.scrollIntoView({ block: phone ? "start" : "nearest", behavior: prefs.fx ? "smooth" : "auto" });
 }
 function act(mark, dmg, alive) {
   if (!alive) return;
@@ -636,8 +677,8 @@ async function finish() {
   const left = missed();
   const sum = points(), total = S.ids.length, dead = S.hp <= 0;
   const groups = [...new Set(test.questions.filter((q) => S.ids.includes(q.id)).map((q) => q.section))].map((s) => { const ids = S.ids.filter((id) => byId(id).section === s); return [s, points(ids), ids.length]; });
-  const head = !prefs.game ? "Xong bài" : dead ? `Đã hạ ${bossOf(S.name).name}` : `${bossOf(S.name).name} còn ${S.hp} máu`;
-  const note = left.length ? (dead || !prefs.game ? `Còn ${left.length} câu chưa vững. Làm lại ngay khi còn nhớ lời giải thích nhé.` : `Làm lại ${left.length} câu sai để đánh nốt.`) : S.retry ? "Bạn đã sửa được hết các câu sai." : "Không sai câu nào.";
+  const head = !prefs.game ? "Xong bài" : dead ? `Đã thắng bé ${bossOf(S.name).name}` : `Bé ${bossOf(S.name).name} còn ${S.hp} tim`;
+  const note = left.length ? (dead || !prefs.game ? `Còn ${left.length} câu chưa vững. Làm lại ngay khi còn nhớ lời giải thích nhé.` : `Làm lại ${left.length} câu sai để thắng nốt nhé.`) : S.retry ? "Bạn đã sửa được hết các câu sai." : "Không sai câu nào.";
   main.innerHTML = `<div class="end ${prefs.game ? "" : "plain"}">
     <section class="verdict"><div><h1 tabindex="-1">${esc(head)}</h1><p>${note}</p><p class="small" style="color:var(--stage-soft)">Điểm tính theo lần trả lời đầu.</p></div>
       <div class="score">${num(sum)}/${total}</div>
@@ -690,7 +731,7 @@ async function reward(run) {
 async function showStats() {
   const mine = ++page;
   S = test = null; leave(); leave = () => {};
-  document.title = "Thống kê – Săn bug";
+  document.title = "Thống kê – Mochi Quiz";
   main.innerHTML = `<p class="soft">Đang tính…</p>`;
   let data;
   try { data = await api("/api/stats"); }
@@ -710,6 +751,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.ctrlKey || e.target.matches("select, input")) return;
   if (e.key === "Enter" && !e.target.closest("button, a, summary")) $("#next")?.click();
+  if (e.code === "KeyS" && !locked && $("#skip")) return $("#skip").click();
   const power = Object.keys(POWERS).find((k) => e.code === `Key${POWERS[k].key}`); // e.code để bộ gõ tiếng Việt không đổi phím
   if (power && $(".powers")) return usePower(power);
   const n = Number(e.key);
@@ -718,7 +760,7 @@ document.addEventListener("keydown", (e) => {
 applyPrefs();
 async function boot() {
   try {
-    ST = await import("./stats.mjs");
+    ST = await import("./stats.mjs?v=0afda786");
   } catch (e) {
     main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`;
     $("#again").onclick = boot;

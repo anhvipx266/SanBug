@@ -1,4 +1,4 @@
-# Săn bug
+# Mochi Quiz
 
 Web làm test dạng game (đánh boss, power, điểm, thống kê). Bản tĩnh, chạy trên GitHub Pages, không có máy chủ.
 
@@ -10,7 +10,7 @@ Web làm test dạng game (đánh boss, power, điểm, thống kê). Bản tĩn
 
 | Việc | Lệnh |
 |---|---|
-| Gom lại đề sau khi sửa `tests/*.md` | `npm run sync` |
+| Gom lại đề và gắn mã phiên bản (chạy sau mỗi lần sửa đề hoặc mã) | `npm run sync` |
 | Xem thử trên máy | `npm run dev` rồi mở http://localhost:8920/san-bug/ |
 | Test | `npm test` |
 | Vẽ lại biểu tượng | `node scripts/icons.mjs` |
