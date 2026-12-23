@@ -1,0 +1,680 @@
+import { api } from "./data.mjs";
+const $ = (s, el = document) => el.querySelector(s);
+const main = $("#main");
+let ST; // stats.mjs, nạp sau khi biết server là bản mới
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const num = (n) => String(n).replace(".", ",");
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const hash = (s) => {
+  let h = [...s].reduce((x, c) => Math.imul(x ^ c.codePointAt(0), 16777619), 2166136261);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+};
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, // chế độ riêng tư: vẫn chơi được, chỉ không nhớ
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+/* ---------- Tùy chọn ---------- */
+const prefs = { game: true, sound: true, fx: !matchMedia("(prefers-reduced-motion: reduce)").matches, ...store.get("quiz.prefs", {}) };
+function applyPrefs() {
+  for (const k of ["game", "sound", "fx"]) $(`#t-${k}`).setAttribute("aria-pressed", prefs[k]);
+  document.body.classList.toggle("calm", !prefs.fx);
+  $(".play")?.classList.toggle("plain", !prefs.game);
+}
+for (const k of ["game", "sound", "fx"]) $(`#t-${k}`).onclick = () => { prefs[k] = !prefs[k]; if (S && !prefs.game && !S.done) { S.armed = {}; save(); drawPowers(); orbit(); } if (!prefs.fx) FX.clear(); store.set("quiz.prefs", prefs); applyPrefs(); };
+
+/* ---------- Âm thanh ---------- */
+let audio;
+function beep(notes, type = "square") {
+  if (!prefs.sound) return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume();
+    notes.forEach(([freq, at, len]) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+    });
+  } catch {} // máy không có loa thì thôi
+}
+const sfx = {
+  hit: (c) => { const f = 330 * 2 ** (Math.min(c, 12) / 12); beep([[f, 0, .1], [f * 1.5, .08, .16]]); },
+  half: () => beep([[330, 0, .14]]),
+  miss: () => beep([[180, 0, .16], [130, .13, .26]], "triangle"),
+  scan: () => beep([[523, 0, .07], [659, .09, .07], [784, .18, .07], [1047, .27, .18]], "sine"),
+  undo: () => beep([[784, 0, .07], [622, .07, .07], [494, .14, .07], [392, .21, .2]], "triangle"),
+  double: () => beep([[220, 0, .08], [880, .02, .1], [262, .14, .08], [1047, .16, .2]]),
+  shield: () => beep([[262, 0, .3], [392, .04, .3], [523, .08, .36]], "triangle"),
+  off: () => beep([[330, 0, .08]], "sine"),
+  win: () => beep([[392, 0, .14], [523, .13, .14], [659, .26, .14], [784, .39, .4]]),
+};
+
+/* ---------- Markdown ---------- */
+const KEYWORDS = "and break continue do else elseif end export false for function if in local nil not or repeat return self then true type until while const let class new implements private readonly constructor".split(" ");
+function highlight(code) {
+  const re = /(--\[\[[\s\S]*?\]\]|--[^\n]*|\/\/ [^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d[\d_.]*\b)|([A-Za-z_]\w*)(?=(\s*\()?)/g;
+  let out = "", at = 0;
+  for (const m of code.matchAll(re)) {
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "n" : KEYWORDS.includes(m[4]) ? "k" : m[5] ? "f" : "";
+    out += esc(code.slice(at, m.index)) + (cls ? `<span class="${cls}">${esc(m[0])}</span>` : esc(m[0]));
+    at = m.index + m[0].length;
+  }
+  return out + esc(code.slice(at));
+}
+function inline(text, links) {
+  const kept = [];
+  const keep = (html) => `\u0001${kept.push(html) - 1}\u0002`;
+  const open = (key, label) => links[key] ? `<a href="obsidian://open?vault=${encodeURIComponent(test?.vault ?? "")}&file=${encodeURIComponent(links[key])}">${esc(label)}</a>` : esc(label);
+  let s = text
+    .replace(/`([^`]+)`/g, (_, c) => keep(`<code>${esc(c)}</code>`))
+    .replace(/\[\[([^\]]+)\]\]/g, (_, w) => keep(open(w, w.split("|").at(-1))))
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, l, u) => keep(/^https?:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>` : open(u, l)));
+  s = esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*([^*\s][^*]*)\*/g, "<em>$1</em>");
+  while (/\u0001\d+\u0002/.test(s)) s = s.replace(/\u0001(\d+)\u0002/g, (_, i) => kept[i]);
+  return s;
+}
+function md(text, links) {
+  return text.split(/^(```[^\n]*\n[\s\S]*?\n```)$/m).map((part) => {
+    const code = part.match(/^```[^\n]*\n([\s\S]*?)\n```$/);
+    if (code) return `<pre tabindex="0"><code>${highlight(code[1])}</code></pre>`;
+    let html = "", list = false;
+    for (const l of part.split("\n")) {
+      const item = l.match(/^\s*(?:[-*]|\d+\.) (.+)/);
+      if (list && !item) { html += "</ul>"; list = false; }
+      if (item) { if (!list) html += "<ul>"; list = true; html += `<li>${inline(item[1], links)}</li>`; }
+      else if (l.trim()) html += `<p>${inline(l, links)}</p>`;
+    }
+    return html + (list ? "</ul>" : "");
+  }).join("");
+}
+
+/* ---------- Boss ---------- */
+// Nửa trái của hình, nửa phải soi gương. # thân, o tối, w mắt, p con ngươi, a điểm nhấn
+const SPRITES = [
+  ["..a.....", "...a....", "....a###", "..######", ".##ww###", ".##wp###", "a#######", "aa##oooo", "..##owow", "aa######", "a..#####", "..a..a.."],
+  [".....###", "...#####", "..######", ".###ww##", ".###wp##", ".#######", "####ooo#", "a###oooo", "a###owoo", "a#######", ".##.###.", ".#...#.."],
+  ["aa......", ".aa.....", ".a######", "..######", "..#www##", "..#wpw##", "..######", "aa##owow", ".a##oooo", ".a######", "..##a##a", "..aa.aa."],
+];
+const SKINS = [["#e2472f", "#8c2415", "#f2bd2c"], ["#5fb8d6", "#22566b", "#f7f1df"], ["#d8812b", "#7a4110", "#bfe06a"], ["#d66d97", "#7a2c4b", "#f2cf5b"], ["#9bbf3b", "#4a6114", "#f08a5d"]];
+const NAMES = ["Rò Rỉ Bộ Nhớ", "Vua Nil", "Kẻ Lệch Một", "Vòng Lặp Vô Tận", "Chúa Mì Ống", "Bóng Ma Null"];
+const LINES = {
+  start: ["Code của bạn chạy được à? Để tôi xem.", "Tôi sống ở đây từ bản commit đầu tiên."],
+  hit: ["Á! Ai cho bạn đọc tài liệu?", "Đau đấy. Bạn có viết test à?", "Khoan, để tôi tái hiện lỗi đã.", "Lại một lỗ hổng bị vá…"],
+  crit: ["Chuỗi này ở đâu ra thế?!", "Dừng lại! Tôi xin rollback!"],
+  half: ["Suýt nữa thì trúng.", "Mới vá được một nửa thôi."],
+  miss: ["Hì, tôi lại sinh sôi rồi.", "Cứ đọc giải thích đi, tôi chờ.", "Câu này tôi giữ lại nhé."],
+  dead: ["Đã được sửa. Tạm biệt…"],
+};
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const bossOf = (name) => { const h = hash(name); return { sprite: SPRITES[(h >>> 13) % 3], skin: SKINS[(h >>> 4) % 5], name: NAMES[(h >>> 8) % 6] }; };
+function bossSvg(name) {
+  const { sprite, skin } = bossOf(name);
+  const color = { "#": skin[0], o: skin[1], a: skin[2], w: "#fff", p: "#14281f" };
+  let r = "";
+  sprite.forEach((half, y) => [...half, ...[...half].reverse()].forEach((c, x) => {
+    if (color[c]) r += `<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${color[c]}" style="--dx:${((x - 7.5) * (1 + Math.random())).toFixed(1)}px;--dy:${((y - 8) * (1 + Math.random())).toFixed(1)}px"/>`;
+  }));
+  return `<svg viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+function confetti() {
+  if (!prefs.fx) return;
+  const colors = ["#f2bd2c", "#e2472f", "#5fb8d6", "#6fd6a0"];
+  for (let i = 0; i < 60; i++) {
+    const b = document.createElement("i");
+    b.className = "bit"; b.style.background = colors[i % 4]; b.style.left = Math.random() * 100 + "vw"; b.style.top = "-12px";
+    document.body.append(b);
+    b.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }],
+      { duration: 1400 + Math.random() * 1400, delay: Math.random() * 400, easing: "cubic-bezier(.3,.2,.7,1)", fill: "both" }).finished.finally(() => b.remove());
+  }
+}
+
+/* ---------- Trạng thái ---------- */
+let test = null; // đề đang làm
+let S = null;    // lượt làm, lưu được để làm tiếp
+let locked = false;
+let asked = 0;     // lúc câu hiện ra, để đo thời gian trả lời
+let leave = () => {}; // dọn trang thống kê khi rời đi
+// Power dùng không giới hạn: Quét lỗi bấm là chạy, ba power còn lại bật một lần, giữ tới khi tắt.
+const POWERS = {
+  scan: { key: "Q", name: "Quét lỗi", text: "Bỏ 2 lựa chọn sai. Đúng thì tính một phần." },
+  undo: { key: "W", name: "Hoàn tác", text: "Sai được chọn lại. Đúng lần hai tính một phần." },
+  double: { key: "E", name: "Đòn kép", text: "Gấp đôi điểm và sát thương." },
+  shield: { key: "R", name: "Khiên", text: "Trả lời sai vẫn giữ chuỗi đúng." },
+};
+const SWORD = `<path fill="#fff3cf" d="M32-4l-4.5 8v38H32z"/><path fill="#f2bd2c" d="M32-4l4.5 8v38H32z"/><path fill="#e2472f" d="M21 41h22l-2 6H23z"/><path fill="#ff8a6b" d="M21 41h22l-.7 2H21.7z"/><path fill="#a8321f" d="M29.5 47h5v10h-5z"/><circle cx="32" cy="60" r="4" fill="#f2bd2c"/>`;
+const ICONS = {
+  scan: `<g class="lens"><path stroke="#2a7f9f" stroke-width="10" stroke-linecap="round" d="M43 43l13 13"/><path stroke="#a5e4f7" stroke-width="2.5" stroke-linecap="round" d="M45.5 42.5l11 11"/><circle cx="27" cy="27" r="19" fill="#0d3444"/>
+    <g stroke="#ff8a6b" stroke-width="2" stroke-linecap="round"><path d="M21 26l-5-3M20.5 30.5H15M21.5 34.5l-4 4M33 26l5-3M33.5 30.5H39M32.5 34.5l4 4M25 18l-2.5-4M29 18l2.5-4"/></g><circle cx="27" cy="20.5" r="4" fill="#a8321f"/><path fill="#ff6a4d" d="M27 22c-5 0-7 4-7 8.5s3 8.5 7 8.5z"/><path fill="#d03c26" d="M27 22c5 0 7 4 7 8.5s-3 8.5-7 8.5z"/>
+    <path class="ray" stroke="#c9f4ff" stroke-width="2.5" d="M11 27h32"/><circle cx="27" cy="27" r="19" stroke="#5fc8e8" stroke-width="5"/><path stroke="#e2f9ff" stroke-width="2.5" stroke-linecap="round" d="M9.5 21A18.5 18.5 0 0 1 21 9.5"/></g>`,
+  undo: `<g class="turn"><path stroke="#8a57d6" stroke-width="8" stroke-linecap="round" d="M17.9 19.9A20 20 0 1 1 14.7 44"/><path stroke="#d9bdff" stroke-width="2.5" stroke-linecap="round" d="M22 14.400A22 22 0 0 1 53 27.5"/><path fill="#b98af5" stroke="#b98af5" stroke-width="3" stroke-linejoin="round" d="M7 31l2.5-19.5L26 28z"/></g><circle cx="32" cy="34" r="12" fill="#efe3ff"/><path fill="#cdb0f5" d="M32 22a12 12 0 0 1 0 24z"/><path stroke="#432470" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M32 26v8l5.5 3.5"/>`,
+  double: `<g class="swords" stroke="#0f2a20" stroke-width="1.2" stroke-linejoin="round"><g transform="rotate(-45 32 32)"><g class="s1">${SWORD}</g></g><g transform="rotate(45 32 32)"><g class="s2">${SWORD}</g></g></g>`,
+  shield: `<path fill="#0b2a1e" d="M32 4l24 8v19c0 14-10 23-24 30C18 54 8 45 8 31V12z"/><path fill="#9df5c8" d="M32 10L13.5 16v15c0 11 7.5 18 18.5 23.5z"/><path fill="#46bb86" d="M32 10l18.5 6v15c0 11-7.5 18-18.5 23.5z"/><path fill="#fff" d="M32 19l-2.9 8-8.5.3 6.7 5.200-2.400 8.200 7.100-4.800z"/><path fill="#d5f7e5" d="M32 19l2.9 8 8.5.3-6.7 5.200 2.400 8.200-7.100-4.800z"/><path class="glint" fill="#fff" d="M13.5 22l14-11.5 5-.5-19 17z"/>`,
+};
+const icon = (k) => `<svg class="ico" viewBox="0 0 64 64" fill="none" aria-hidden="true">${ICONS[k]}</svg>`;
+
+/* ---------- Hiệu ứng power ---------- */
+function flash(parent, cls, html, ms) {
+  if (!prefs.fx || !parent) return;
+  const el = document.createElement("div");
+  el.className = cls; el.innerHTML = html; el.setAttribute("aria-hidden", "true");
+  parent.append(el);
+  setTimeout(() => el.remove(), ms);
+}
+// Lớp hạt: một canvas phủ màn hình, chỉ chạy khi còn hạt sống.
+const FX = (() => {
+  const TAU = 2 * Math.PI, rnd = (a, b) => a + Math.random() * (b - a), out = (k) => 1 - (1 - k) ** 3;
+  const halos = {};
+  let cv, g, list = [], last = 0, raf = 0;
+  const halo = (c) => halos[c] ??= (() => {
+    const s = document.createElement("canvas"), x = s.getContext("2d"), f = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    s.width = s.height = 64;
+    f.addColorStop(0, "#fff"); f.addColorStop(.18, c); f.addColorStop(.45, c + "55"); f.addColorStop(1, c + "00");
+    x.fillStyle = f; x.fillRect(0, 0, 64, 64);
+    return s;
+  })();
+  function size() {
+    const q = Math.min(devicePixelRatio, 2), w = Math.round(innerWidth * q), h = Math.round(innerHeight * q);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    g.setTransform(q, 0, 0, q, 0, 0);
+  }
+  function loop(now) {
+    const gap = (now - last) / 1000, dt = Math.max(0, Math.min(.05, gap)), old = gap > .4 ? [] : list; // thẻ vừa bị ẩn: bỏ hạt cũ
+    last = now; list = []; size(); g.clearRect(0, 0, innerWidth, innerHeight);
+    for (const a of old) {
+      a.t += dt;
+      if (a.t < 0) { list.push(a); continue; }
+      if (a.t >= a.life) { a.end?.(); continue; }
+      g.save(); a.draw(g, a.t / a.life, dt, a); g.restore();
+      list.push(a);
+    }
+    raf = list.length ? requestAnimationFrame(loop) : 0;
+  }
+  function add(life, draw, delay = 0, more = {}) {
+    if (!prefs.fx || list.length > 1200) return;
+    if (!cv) { cv = document.createElement("canvas"); cv.className = "fx"; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); }
+    list.push({ t: -delay, life, draw, ...more });
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); }
+  }
+  const dot = (g, c, x, y, r, alpha) => { g.globalAlpha = Math.max(0, alpha); g.drawImage(halo(c), x - r, y - r, r * 2, r * 2); };
+  const fx = {
+    rnd,
+    clear() { list = []; },
+    glow: (x, y, c, r, life = .4, delay = 0) => add(life, (g, k) => dot(g, c, x, y, r * (.6 + .4 * out(k)), 1 - k), delay),
+    ring: (x, y, c, r, life = .6, delay = 0, w = 7) => add(life, (g, k) => {
+      g.globalAlpha = (1 - k) ** 1.5; g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 14; g.lineWidth = .5 + w * (1 - k);
+      g.beginPath(); g.arc(x, y, r * out(k), 0, TAU); g.stroke();
+    }, delay),
+    // Tia lửa: vệt sáng dài theo vận tốc, có lực cản và trọng lực.
+    spark(x, y, c, { a = rnd(0, TAU), v = rnd(120, 420), life = rnd(.35, .8), w = rnd(1.5, 3), grav = 260, delay = 0 } = {}) {
+      let vx = Math.cos(a) * v, vy = Math.sin(a) * v;
+      add(life, (g, k, dt) => {
+        const drag = Math.exp(-3 * dt); vx *= drag; vy = vy * drag + grav * dt; x += vx * dt; y += vy * dt;
+        g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x - vx * .06, y - vy * .06);
+        g.globalAlpha = (1 - k) * .4; g.strokeStyle = c; g.lineWidth = w * 3; g.stroke();
+        g.globalAlpha = 1 - k; g.strokeStyle = k < .35 ? "#fff" : c; g.lineWidth = w * (1 - k * .6); g.stroke();
+      }, delay);
+    },
+    sparks: (n, x, y, c, o = {}) => { for (let i = 0; i < n; i++) fx.spark(x, y, c, { ...o, a: o.arc ? rnd(...o.arc) : undefined }); },
+    // Mảnh vuông, cùng chất với boss pixel.
+    chip(x, y, c, { vx = rnd(-160, 160), vy = rnd(-260, -40), s = rnd(4, 9), life = rnd(.5, .95), grav = 620, delay = 0 } = {}) {
+      let q = 0; const spin = rnd(-9, 9);
+      add(life, (g, k, dt) => {
+        vy += grav * dt; x += vx * dt; y += vy * dt; q += spin * dt;
+        g.globalAlpha = 1 - k ** 2; g.fillStyle = c; g.translate(x, y); g.rotate(q); g.fillRect(-s / 2, -s / 2, s, s);
+      }, delay);
+    },
+    // Hạt bị hút xoáy ngược chiều kim đồng hồ về tâm.
+    vortex(n, x, y, c, r, life = .8) {
+      for (let i = 0; i < n; i++) {
+        const a0 = rnd(0, TAU), r0 = r * rnd(.5, 1), s = rnd(3, 7);
+        add(life * rnd(.7, 1), (g, k) => { for (let j = 0; j < 5; j++) { const q = Math.max(0, k - j * .025), p = r0 * (1 - q ** 1.6), a = a0 - 7 * q; dot(g, c, x + Math.cos(a) * p, y + Math.sin(a) * p * .6, s * (1 - j * .14), Math.min(1, k * 5) * (1 - j * .2)); } }, rnd(0, .18));
+      }
+    },
+    // Luồng năng lượng bay cong từ A tới B rồi nổ.
+    comet(from, to, c, end) {
+      const bend = rnd(-60, 60), mx = (from.x + to.x) / 2 + bend, my = Math.min(from.y, to.y) - 90, at = (k) => { const u = 1 - k; return [u * u * from.x + 2 * u * k * mx + k * k * to.x, u * u * from.y + 2 * u * k * my + k * k * to.y]; };
+      add(.45, (g, k) => {
+        const q = k * k * (3 - 2 * k);
+        for (let j = 40; j >= 0; j--) { const [x, y] = at(Math.max(0, q - j * .009)); dot(g, c, x, y, 22 * (1 - j / 46), (1 - j / 41) * .8); }
+        const [x, y] = at(q); if (Math.random() < .7) fx.spark(x, y, c, { v: rnd(20, 90), life: .35, w: 1.4, grav: 60 });
+      }, .1, { end });
+    },
+    // Vòm lục giác sáng dần ra từ tâm va chạm.
+    dome(x, y, c, r) {
+      const s = r / 6, cells = [];
+      for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const hx = (i + (j & 1) / 2) * s * 1.732, hy = j * s * 1.5, d = Math.hypot(hx, hy) / r; if (d < 1) cells.push([hx * (1 + .12 * d), hy * (1 + .12 * d), d]); }
+      add(1.1, (g, k) => {
+        g.translate(x, y); g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 1.6;
+        for (const [hx, hy, d] of cells) {
+          const w = k * 2.2 - d, hot = Math.exp(-((w - .1) ** 2) * 28), a = (w > 0 ? .4 * (1 - k) : 0) + hot * (1 - k * .5);
+          if (a < .02) continue;
+          g.beginPath(); for (let q = 0; q < 6; q++) { const t = (q + .5) * TAU / 6; g.lineTo(hx + Math.cos(t) * s * .92, hy + Math.sin(t) * s * .92); } g.closePath();
+          g.globalAlpha = a * .4; g.fill(); g.globalAlpha = Math.min(1, a); g.stroke();
+        }
+      });
+      fx.ring(x, y, c, r * 1.15, .9, .05, 5);
+    },
+  };
+  return fx;
+})();
+const COLOR = { scan: "#5fc8e8", undo: "#b98af5", double: "#f2bd2c", shield: "#5fdc9f" };
+const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, l: r.x, t: r.y }; };
+
+// Bật: nạp năng lượng ở biểu tượng, nổ, rồi luồng sáng bay tới chỗ power có tác dụng.
+function burst(k) {
+  const el = $(`[data-p=${k}] .ico`), to = $(k === "scan" ? ".opts" : ".boss");
+  if (!prefs.fx || !el) return;
+  const p = mid(el), c = COLOR[k];
+  el.animate([{ transform: "scale(.7)" }, { transform: "scale(1.45) rotate(-6deg)" }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.2,1.6,.4,1)" });
+  FX.glow(p.x, p.y, c, 110, .5); FX.ring(p.x, p.y, c, 90, .55); FX.ring(p.x, p.y, "#ffffff", 55, .35, .04, 3);
+  FX.sparks(26, p.x, p.y, c);
+  if (k === "scan") return;
+  const b = mid(to);
+  FX.comet(p, b, c, () => { FX.glow(b.x, b.y, c, b.w * .8, .5); FX.ring(b.x, b.y, c, b.w * .7, .6); FX.sparks(16, b.x, b.y, c); });
+}
+// Tắt: ánh sáng tắt dần, bụi rơi khỏi thẻ và khỏi boss.
+function fade(k, orb) {
+  const el = $(`[data-p=${k}] .ico`);
+  if (!prefs.fx || !el) return;
+  el.animate([{ transform: "scale(1.15)", filter: "brightness(1.6)" }, { transform: "scale(.82)", filter: "grayscale(1) brightness(.6)" }, { transform: "none", filter: "none" }], { duration: 520, easing: "ease-out" });
+  FX.vortex(14, mid(el).x, mid(el).y, COLOR[k], 60, .4);
+  for (const p of [mid(el), orb]) if (p) for (let i = 0; i < 16; i++) FX.chip(p.x + FX.rnd(-22, 22), p.y + FX.rnd(-18, 18), COLOR[k], { vx: FX.rnd(-30, 30), vy: FX.rnd(-50, 10), s: FX.rnd(2, 5), grav: 190, delay: FX.rnd(0, .15) });
+}
+// Power đang bật bay quanh boss, để vẫn thấy sau khi hàng thẻ biến mất.
+function orbit() {
+  const boss = $(".boss");
+  if (!boss) return;
+  ["undo", "double", "shield"].forEach((k, i) => {
+    const el = $(`.orb.p-${k}`, boss);
+    if (!S.armed[k]) return el?.remove();
+    if (el) return;
+    const orb = document.createElement("div");
+    orb.className = `orb p-${k}`; orb.innerHTML = icon(k); orb.setAttribute("aria-hidden", "true");
+    orb.style.cssText = `offset-distance:${10 + i * 15}%;animation-delay:${-((performance.now() / 1000 + i * 2) % 6)}s`;
+    boss.append(orb);
+  });
+}
+const zap = (o, k, delay = 0) => { const b = $(`.opt[data-o="${o}"]`); b.classList.add("zap", `p-${k}`); b.style.setProperty("--d", `${delay}ms`); };
+// Quét lỗi: tia quét tóe lửa hai đầu, lựa chọn sai vỡ thành mảnh khi tia chạm tới.
+function sweep(q, outs) {
+  const box = $(".opts");
+  flash(box, "beam", "", 900);
+  outs.forEach((o) => {
+    const at = (S.order[q.id].indexOf(o) + .5) / q.options.length * 750, r = mid($(`.opt[data-o="${o}"]`));
+    drop(o); zap(o, "scan", at);
+    for (let i = 0; i < 46; i++) FX.chip(FX.rnd(r.l, r.l + r.w), FX.rnd(r.t, r.t + r.h), Math.random() < .3 ? "#ff6a4d" : COLOR.scan, { vx: FX.rnd(-90, 90), vy: FX.rnd(-190, 20), s: FX.rnd(3, 8), delay: at / 1000 + FX.rnd(0, .12) });
+    FX.ring(r.x, r.y, COLOR.scan, 130, .5, at / 1000, 4);
+  });
+  const b = mid(box);
+  for (let i = 0; i < 44; i++) { const f = i / 44, left = i % 2; FX.spark(left ? b.l : b.l + b.w, b.t + f * b.h, COLOR.scan, { a: left ? FX.rnd(2.4, 3.9) : FX.rnd(-.75, .75), v: FX.rnd(60, 260), delay: f * .75, life: .45 }); }
+}
+// Hoàn tác: thời gian tua ngược, mọi thứ bị hút về lựa chọn vừa sai.
+function rewind(o) {
+  const el = $(`.opt[data-o="${o}"]`), r = mid(el), x = r.l + r.w - 42;
+  zap(o, "undo"); flash(el, "rewind", icon("undo"), 1000);
+  FX.vortex(60, x, r.y, COLOR.undo, Math.min(260, r.w * .6), .9);
+  [0, .14, .28].forEach((d) => FX.ring(x, r.y, COLOR.undo, 150 - d * 200, .6, d, 4));
+  FX.glow(x, r.y, COLOR.undo, 120, .45, .85); FX.sparks(24, x, r.y, COLOR.undo, { delay: .85 });
+}
+// Đòn kép: hai nhát chém, tia lửa dọc vết chém, mảnh boss văng ra.
+function strike() {
+  const boss = $(".boss"), b = mid(boss), skin = bossOf(S.name).skin;
+  flash(boss, "slash", `<svg viewBox="0 0 100 100"><path d="M4 10Q56 40 97 93Q46 58 4 10z"/><path d="M96 10Q44 40 3 93Q54 58 96 10z"/></svg>`, 800);
+  if (!prefs.fx) return;
+  $(".stage").animate([0, -11, 9, -7, 5, -2, 0].map((x) => ({ transform: `translate(${x}px, ${-x / 2}px) rotate(${x / 14}deg)` })), { duration: 460, delay: 110 });
+  [[1, .1], [-1, .26]].forEach(([dir, d]) => {
+    for (let i = 0; i < 26; i++) { const f = i / 26 - .5; FX.spark(b.x + dir * f * b.w * 1.1, b.y + f * b.h * 1.2, Math.random() < .4 ? "#ff8a6b" : COLOR.double, { a: Math.atan2(b.h, dir * b.w) + FX.rnd(-.6, .6), v: FX.rnd(140, 520), delay: d + (f + .5) * .07 }); }
+    for (let i = 0; i < 12; i++) FX.chip(b.x + FX.rnd(-.3, .3) * b.w, b.y + FX.rnd(-.3, .3) * b.h, pick(skin), { vx: dir * FX.rnd(40, 240), s: FX.rnd(.03, .065) * b.w, delay: d });
+    FX.glow(b.x, b.y, "#ffe9a8", b.w * .9, .28, d); FX.ring(b.x, b.y, COLOR.double, b.w * .85, .5, d + .03);
+  });
+  const hit = $(".opt.ok"); // trên điện thoại boss có thể nằm ngoài màn hình
+  if (hit) { const r = mid(hit); for (let i = 0; i < 24; i++) FX.spark(FX.rnd(r.l, r.l + r.w), r.t, COLOR.double, { a: FX.rnd(-2, -1.1), v: FX.rnd(80, 260), delay: .1 }); }
+}
+// Khiên: vòm lục giác chặn cú phản đòn, tia đỏ bật ngược ra.
+function block() {
+  const boss = $(".boss"), b = mid(boss), c = COLOR.shield;
+  flash(boss, "guard p-shield", icon("shield"), 1300);
+  FX.glow(b.x, b.y, "#ff6a4d", b.w * .6, .22); FX.dome(b.x, b.y, c, Math.max(80, b.w * .62));
+  FX.sparks(20, b.x, b.y, "#ff6a4d", { v: 380, delay: .12 }); FX.sparks(26, b.x, b.y, c, { delay: .16 });
+  const n = mid($("#combo")); FX.ring(n.x, n.y, c, 46, .6, .35, 4); FX.sparks(12, n.x, n.y, c, { delay: .35, life: .5 });
+}
+
+const freshGame = () => ({ points: 0, seconds: 0, used: 0, armed: {}, aid: null });
+const key = (name) => `quiz.run.${name}`;
+const save = () => store.set(key(S.name), S);
+const byId = (id) => test.questions.find((q) => q.id === id);
+const missed = () => S.ids.filter((id) => (S.fixes[id] ?? S.answers[id]?.mark) !== "ok");
+const points = (ids = S.ids) => ids.reduce((n, id) => n + ({ ok: 1, half: .5 }[S.answers[id]?.mark] ?? 0), 0);
+
+/* ---------- Trang chọn bài ---------- */
+let page = 0;
+async function home() {
+  const mine = ++page;
+  S = test = null; leave(); leave = () => {};
+  document.title = "Săn bug";
+  main.innerHTML = `<p class="soft">Đang đọc các bài test…</p>`;
+  let tests, runs;
+  try { [tests, { attempts: runs }] = await Promise.all([api("/api/tests"), api("/api/stats")]); }
+  catch (e) { if (mine === page) { main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`; $("#again").onclick = home; } return; }
+  if (mine !== page) return;
+  main.innerHTML = `<div class="home"><h1>Hôm nay săn con nào?</h1>${runs.length ? `<section class="stage-panel">${ST.levelBar(ST.totalXp(runs))}</section>` : ""}${tests.length ? `<div class="tests">${tests.map(card).join("")}</div>` : `<p>Chưa có bài test nào.</p>`}</div>`;
+  tests.forEach((t, i) => {
+    const el = main.querySelectorAll(".test")[i];
+    const part = $("[name=part]", el), size = $("[name=size]", el);
+    $(".go", el)?.addEventListener("click", () => start(t, part.value, Number(size.value)));
+    $(".resume", el)?.addEventListener("click", () => resume(t));
+  });
+}
+function savedRun(t) {
+  const r = store.get(key(t.name));
+  return r && r.rev === t.rev && !r.done && !(r.saved && r.i >= r.queue.length) ? r : null;
+}
+function card(t) {
+  const last = t.attempts.at(-1), run = savedRun(t);
+  const best = Math.max(...t.attempts.map((a) => a.percent)), record = Math.max(0, ...t.attempts.map((a) => a.points ?? 0));
+  const facts = [`${t.count} câu${t.open ? `, ${t.open} câu tự trả lời` : ""}`, last ? `lần gần nhất ${last.score}` : "chưa làm lần nào", t.attempts.length > 1 && `cao nhất ${best}%`, record && `kỷ lục ${ST.fmt(record)} điểm`].filter(Boolean).join(" · ");
+  return `<article class="test"><div class="portrait">${bossSvg(t.name)}</div><div class="info">
+    <div><h2>${esc(t.title)}</h2><p class="soft small">${esc(facts)}</p></div>
+    ${t.problems.length ? `<p class="error small">Bỏ qua ${t.problems.length} câu không đọc được: ${t.problems.map((p) => `câu ${p.id} (${esc(p.error)})`).join("; ")}</p>` : ""}
+    ${t.count ? `<div class="fields">
+      <label>Phạm vi<select name="part"><option value="">Cả bài</option>
+        ${t.weak.length ? `<option value="weak">Các câu còn sai (${t.weak.length})</option>` : ""}
+        ${t.sections.map((s) => `<option value="${esc(s.name)}">${esc(s.name)} (${s.count})</option>`).join("")}</select></label>
+      <label>Số câu<select name="size"><option value="0">Tất cả</option><option value="5">5 câu</option><option value="10">10 câu</option><option value="15">15 câu</option></select></label>
+      ${run ? `<button class="btn main resume">Làm tiếp câu ${Math.min(run.i + 1, run.queue.length)}/${run.queue.length}</button><button class="btn go">Làm lượt mới</button>` : `<button class="btn main go">Bắt đầu</button>`}
+    </div>` : ""}</div></article>`;
+}
+async function load(t) {
+  const mine = ++page;
+  try { const got = await api("/api/test?name=" + encodeURIComponent(t.name)); if (mine !== page) return false; test = got; return true; }
+  catch (e) { main.innerHTML = `<p class="error">${esc(e.message)}</p>`; return false; }
+}
+async function start(t, part, size) {
+  if (!(await load(t))) return;
+  let qs = test.questions.filter((q) => !part || (part === "weak" ? t.weak.includes(q.id) : q.section === part));
+  if (size && size < qs.length) qs = shuffle([...qs]).slice(0, size);
+  // Trắc nghiệm trộn trước, câu tự trả lời để cuối.
+  const ids = [...shuffle(qs.filter((q) => q.type === "choice")), ...shuffle(qs.filter((q) => q.type === "open"))].map((q) => q.id);
+  const order = {};
+  for (const q of qs) if (q.options) { const o = q.options.map((_, i) => i); order[q.id] = q.fixed ? o : shuffle(o); }
+  const scope = (part === "weak" ? "Câu còn sai" : part || "Cả bài") + (size && ids.length === size ? `, ${size} câu` : "");
+  const hp = ids.length * 10;
+  S = { rid: crypto.randomUUID(), name: test.name, rev: test.rev, scope, ids, order, queue: ids, i: 0, answers: {}, fixes: {}, drafts: {}, retry: false, combo: 0, best: 0, hp, max: hp, saved: false, done: false, ...freshGame() };
+  save(); play();
+}
+async function resume(t) {
+  const run = savedRun(t);
+  if (!run || !(await load(t))) return;
+  S = { ...freshGame(), ...run };
+  if (test.rev !== S.rev) return home();
+  if (S.i >= S.queue.length) finish(); else play();
+}
+
+/* ---------- Màn chơi ---------- */
+function play() {
+  document.title = `${test.title} – Săn bug`;
+  main.innerHTML = `<div class="play">
+    <aside class="stage" aria-label="Boss">
+      <h2>${esc(bossOf(S.name).name)}</h2>
+      <div><div class="hp"></div><div class="hpnum"><span>Máu</span><span id="hpnum"></span></div></div>
+      <div class="boss">${bossSvg(S.name)}</div>
+      <p class="say">${esc(pick(LINES.start))}</p>
+      <div class="combo"><span>Đúng liên tiếp</span><b id="combo"></b></div>
+      <div class="combo pts"><span>Điểm</span><b id="points"></b></div>
+    </aside>
+    <section class="q"></section></div>`;
+  if (S.hp <= 0) { $(".boss").classList.add("dead"); $(".say").textContent = "Boss đã gục. Làm nốt để chốt điểm nhé."; }
+  applyPrefs(); stats(); orbit(); question();
+}
+function stats() {
+  const left = Math.ceil((S.hp / S.max) * 20);
+  $(".hp").innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < left ? "on" : ""}"></i>`).join("");
+  $(".hp").classList.toggle("low", left <= 6);
+  $("#hpnum").textContent = `${S.hp}/${S.max}`;
+  $("#combo").textContent = S.combo;
+  $("#points").textContent = ST.fmt(S.points);
+  $(".combo").classList.toggle("hot", S.combo >= 3);
+  $(".combo").classList.remove("kept");
+}
+function question() {
+  locked = false; FX.clear();
+  const q = byId(S.queue[S.i]);
+  const marks = S.retry ? S.fixes : Object.fromEntries(Object.entries(S.answers).map(([k, v]) => [k, v.mark]));
+  const seen = S.queue.slice(0, S.i);
+  $(".q").innerHTML = `
+    <div class="meta"><span>${S.retry ? "Làm lại câu sai" : esc(q.section ?? "")}</span><span>${S.i + 1}/${S.queue.length}</span></div>
+    <div class="progress" aria-hidden="true">${S.queue.map((id, i) => `<i class="${seen.includes(id) ? marks[id] : i === S.i ? "now" : ""}"></i>`).join("")}</div>
+    <h1 tabindex="-1">${inline(q.prompt, test.links)}</h1>
+    ${q.body ? `<div class="body md">${md(q.body, test.links)}</div>` : ""}
+    <div id="input"></div>${S.retry ? "" : `<div class="powers" role="group" aria-label="Power"></div>`}<div id="result"></div>`;
+  if (q.type === "choice") {
+    $("#input").innerHTML = `<div class="opts">${S.order[q.id].map((o, i) => `<button class="opt" data-o="${o}"><kbd>${i + 1}</kbd><span>${inline(q.options[o], test.links)}</span></button>`).join("")}</div>`;
+    main.querySelectorAll(".opt").forEach((b) => { b.onclick = () => choose(q, Number(b.dataset.o)); });
+  } else {
+    $("#input").innerHTML = `<label class="sr" for="text">Câu trả lời của bạn</label><textarea id="text" placeholder="Gõ câu trả lời của bạn, ngắn gọn cũng được"></textarea>
+      <div class="row"><button class="btn main" id="reveal">Xem đáp án</button><span class="soft small">Ctrl + Enter</span></div>`;
+    $("#text").value = S.retry ? "" : S.drafts[q.id] ?? "";
+    $("#text").oninput = (e) => { S.drafts[q.id] = e.target.value; save(); };
+    $("#reveal").onclick = () => reveal(q);
+  }
+  if (S.aid?.id !== q.id) S.aid = null;
+  S.aid?.out.forEach(drop);
+  drawPowers(); asked = Date.now();
+  window.scrollTo({ top: 0 });
+  $(".q h1").focus({ preventScroll: true });
+}
+const drop = (o) => { const b = $(`.opt[data-o="${o}"]`); b.disabled = true; b.classList.add("gone"); };
+// Mỗi câu chỉ Quét lỗi hoặc Hoàn tác một lần, nếu không thì chỉ còn đúng một lựa chọn.
+const canUse = (k, q) => (k === "scan" || k === "undo" ? q.type === "choice" && q.options.length > 2 && !S.aid : true);
+function drawPowers() {
+  const box = $(".powers"), q = byId(S.queue[S.i]);
+  if (!box) return;
+  const at = document.activeElement?.dataset?.p;
+  box.innerHTML = Object.entries(POWERS).map(([k, p]) => `<button class="p-${k}" data-p="${k}" ${k === "scan" ? "" : `aria-pressed="${!!S.armed[k]}"`} ${canUse(k, q) ? "" : "disabled"}>${icon(k)}<strong>${p.name}</strong><small>${p.text}</small><kbd>${p.key}</kbd></button>`).join("");
+  box.querySelectorAll("button").forEach((b) => { b.onclick = () => usePower(b.dataset.p); });
+  if (at) $(`[data-p=${at}]`, box)?.focus({ preventScroll: true });
+}
+function usePower(k) {
+  const q = byId(S.queue[S.i]);
+  if (locked || S.retry || !prefs.game || !canUse(k, q)) return;
+  if (k === "scan") {
+    const wrong = shuffle(q.options.map((_, i) => i).filter((i) => i !== q.correct));
+    S.used++;
+    S.aid = { id: q.id, out: wrong.slice(0, Math.min(2, wrong.length - 1)) };
+    sweep(q, S.aid.out);
+  } else S.armed[k] = !S.armed[k];
+  const on = k === "scan" || S.armed[k];
+  $("#live").textContent = `${POWERS[k].name}: ${k === "scan" ? "đã bỏ bớt lựa chọn sai" : on ? "đã bật" : "đã tắt"}`;
+  sfx[on ? k : "off"](); save(); drawPowers();
+  const orb = $(`.orb.p-${k}`), was = !on && orb && mid(orb);
+  orbit();
+  if (on) burst(k); else fade(k, was);
+}
+const tick = () => { S.seconds += Math.min(300, Math.round((Date.now() - asked) / 1000)); };
+function choose(q, o) {
+  if (locked || S.aid?.out.includes(o)) return;
+  if (S.armed.undo && !S.aid && !S.retry && canUse("undo", q) && o !== q.correct) {
+    S.used++;
+    S.aid = { id: q.id, out: [o] };
+    drop(o); rewind(o); sfx.undo(); save(); drawPowers();
+    $("#result").innerHTML = `<p class="notice">Sai rồi, Hoàn tác đã cứu bạn. Chọn lại nhé.</p>`;
+    $("#live").textContent = "Sai rồi. Chọn lại một lần.";
+    return;
+  }
+  locked = true;
+  main.querySelectorAll(".opt").forEach((b) => {
+    b.disabled = true;
+    const i = Number(b.dataset.o);
+    if (i === q.correct) b.classList.add("ok"); else if (i === o) b.classList.add("no");
+  });
+  settle(q, o !== q.correct ? "no" : S.aid && !S.retry ? "half" : "ok", o);
+}
+function reveal(q) {
+  if (locked) return;
+  if (!S.retry) tick();
+  $("#text").readOnly = true;
+  $("#reveal").parentElement.hidden = true;
+  $("#result").innerHTML = `<div class="answer"><h2>Đáp án mẫu</h2><div class="md">${md(q.explain, test.links)}</div></div>
+    <p style="margin-bottom:10px">So với đáp án mẫu, câu của bạn:</p>
+    <div class="row grade"><button class="btn" data-m="ok">1. Đúng</button><button class="btn" data-m="half">2. Đúng một phần</button><button class="btn" data-m="no">3. Chưa đúng</button></div>`;
+  main.querySelectorAll(".grade button").forEach((b) => { b.onclick = () => { if (locked) return; locked = true; settle(q, b.dataset.m, null); }; });
+  $(".grade button").focus({ preventScroll: true });
+  $("#result").scrollIntoView({ block: "nearest", behavior: prefs.fx ? "smooth" : "auto" });
+}
+function settle(q, mark, chosen) {
+  if (S.retry) S.fixes[q.id] = mark; else S.answers[q.id] = { mark, chosen };
+  if (!S.retry && q.type === "choice") tick();
+  const double = !S.retry && !!S.armed.double, saved = !S.retry && mark === "no" && S.combo > 0 && !!S.armed.shield;
+  if (double && mark !== "no") S.used++;
+  if (saved) S.used++;
+  if (!saved) S.combo = mark === "ok" ? S.combo + 1 : mark === "half" ? S.combo : 0;
+  if (!S.retry) S.best = Math.max(S.best, S.combo);
+  const dmg = (mark === "half" ? 5 : mark === "no" ? 0 : S.combo >= 6 ? 15 : S.combo >= 3 ? 12 : 10) * (double ? 2 : 1);
+  const alive = S.hp > 0;
+  S.hp = Math.max(0, S.hp - dmg);
+  const news = [];
+  if (!S.retry) {
+    const got = ST.pointsFor(mark, S.combo, double), bonus = alive && S.hp <= 0 ? ST.KILL_BONUS : 0;
+    S.points += got + bonus;
+    if (got) news.push(`+${ST.fmt(got)} điểm${double ? " nhờ Đòn kép" : ""}`);
+    if (bonus) news.push(`+${bonus} điểm hạ boss`);
+    if (saved) news.push(`Khiên giữ lại chuỗi ${S.combo}`);
+  }
+  const helped = !!S.aid && !S.retry && mark === "half";
+  S.aid = null;
+  S.i++;
+  $(".powers")?.remove();
+  save(); stats(); act(mark, dmg, alive);
+  if (double && dmg) strike();
+  if (saved) { block(); $(".combo").classList.add("kept"); }
+  if (saved) sfx.shield(); else if (double && dmg) sfx.double(); else if (mark === "ok") sfx.hit(S.combo); else if (mark === "half") sfx.half(); else sfx.miss();
+
+  const title = { ok: S.combo >= 3 ? `Đúng, ${S.combo} câu liên tiếp` : "Đúng", half: helped ? "Đúng nhờ power, tính một phần" : "Đúng một phần", no: "Chưa đúng" }[mark];
+  $("#live").textContent = [title, ...(prefs.game ? news : [])].join(". ");
+  const last = S.i >= S.queue.length;
+  if (q.type === "choice") $("#result").innerHTML = `<div class="answer ${{ ok: "good", no: "bad", half: "" }[mark]}"><h2>${title}</h2><div class="md">${md(q.explain, test.links)}</div></div><div class="row next"></div>`;
+  else $(".grade").classList.add("next");
+  $(".next").innerHTML = `<button class="btn main" id="next">${last ? "Xem kết quả" : "Câu tiếp"}</button><span class="soft small">Enter</span>${news.length ? `<span class="gain">${news.join(" · ")}</span>` : ""}`;
+  $("#next").onclick = next;
+  main.querySelectorAll(".progress i")[S.i - 1].className = mark;
+  $("#next").focus({ preventScroll: true });
+  $("#next").scrollIntoView({ block: "nearest", behavior: prefs.fx ? "smooth" : "auto" });
+}
+function act(mark, dmg, alive) {
+  if (!alive) return;
+  const boss = $(".boss");
+  boss.classList.remove("hurt", "laugh");
+  void boss.offsetWidth; // chạy lại hiệu ứng
+  if (dmg && prefs.fx) {
+    $(".dmg")?.remove();
+    const d = document.createElement("span");
+    d.className = dmg >= 20 ? "dmg big" : "dmg"; d.textContent = `−${dmg}`; d.onanimationend = () => d.remove();
+    boss.append(d);
+  }
+  if (S.hp <= 0) { boss.classList.add("dead"); $(".say").textContent = pick(LINES.dead); if (prefs.game) { sfx.win(); confetti(); } return; }
+  boss.classList.add(mark === "no" ? "laugh" : "hurt");
+  boss.onanimationend = (e) => { if (e.target.tagName === "svg") boss.classList.remove("hurt", "laugh"); };
+  $(".say").textContent = pick(LINES[mark === "ok" ? (S.combo >= 3 ? "crit" : "hit") : mark === "half" ? "half" : "miss"]);
+}
+function next() { if (S.i >= S.queue.length) finish(); else question(); }
+
+/* ---------- Kết quả ---------- */
+async function finish() {
+  const left = missed();
+  const sum = points(), total = S.ids.length, dead = S.hp <= 0;
+  const groups = [...new Set(test.questions.filter((q) => S.ids.includes(q.id)).map((q) => q.section))].map((s) => { const ids = S.ids.filter((id) => byId(id).section === s); return [s, points(ids), ids.length]; });
+  const head = !prefs.game ? "Xong bài" : dead ? `Đã hạ ${bossOf(S.name).name}` : `${bossOf(S.name).name} còn ${S.hp} máu`;
+  const note = left.length ? (dead || !prefs.game ? `Còn ${left.length} câu chưa vững. Làm lại ngay khi còn nhớ lời giải thích nhé.` : `Làm lại ${left.length} câu sai để đánh nốt.`) : S.retry ? "Bạn đã sửa được hết các câu sai." : "Không sai câu nào.";
+  main.innerHTML = `<div class="end ${prefs.game ? "" : "plain"}">
+    <section class="verdict"><div><h1 tabindex="-1">${esc(head)}</h1><p>${note}</p><p class="small" style="color:var(--stage-soft)">Điểm tính theo lần trả lời đầu.</p></div>
+      <div class="score">${num(sum)}/${total}</div>
+      <dl class="recap"><div class="game"><dt>Điểm game</dt><dd>${ST.fmt(S.points)}</dd></div><div><dt>Chuỗi dài nhất</dt><dd>${S.best}</dd></div><div><dt>Thời gian trả lời</dt><dd>${ST.clock(S.seconds)}</dd></div><div class="game"><dt>Power đã dùng</dt><dd>${S.used}</dd></div></dl>
+      <div id="reward" class="game" role="status"></div></section>
+    <div class="row">${left.length ? `<button class="btn main" id="retry">Làm lại ${left.length} câu sai</button>` : ""}<button class="btn ${left.length ? "" : "main"}" id="back">Về trang chọn bài</button><button class="btn" id="see">Xem thống kê</button><span id="saved" class="small soft" role="status"></span></div>
+    ${groups.length > 1 ? `<section><h2>Theo từng phần</h2><div class="bars">${groups.map(([s, p, n]) => `<div><span>${esc(s ?? "Khác")}</span><span>${num(p)}/${n}</span><meter min="0" max="${n}" low="${n * .5}" high="${n * .8}" optimum="${n}" value="${p}"></meter></div>`).join("")}</div></section>` : ""}
+    ${left.length ? `<section><h2>Câu cần xem lại</h2>${left.map((id) => { const q = byId(id); return `<details><summary>${inline(q.prompt, {})}</summary><div class="md">${q.body ? md(q.body, test.links) : ""}${q.options ? `<p>Đáp án: <strong>${inline(q.options[q.correct], test.links)}</strong></p>` : ""}${md(q.explain, test.links)}</div></details>`; }).join("")}</section>` : ""}
+  </div>`;
+  $(".verdict h1").focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+  $("#back").onclick = () => { S.done = true; save(); home(); };
+  $("#see").onclick = () => { S.done = true; save(); showStats(); };
+  if (left.length) $("#retry").onclick = () => { S.queue = shuffle([...left]); S.i = 0; S.retry = true; S.combo = 0; S.armed = {}; for (const id of left) delete S.fixes[id]; save(); play(); };
+  await record();
+}
+async function record() {
+  const run = S, out = $("#saved");
+  if (run.saved) { reward(run); out.textContent = "Điểm đã lưu trên máy này"; return; }
+  const of = (m) => run.ids.filter((id) => run.answers[id].mark === m);
+  out.textContent = "Đang lưu điểm…";
+  try {
+    await api("/api/results", { rid: (run.rid ??= crypto.randomUUID()), name: run.name, scope: run.scope, asked: run.ids, wrong: of("no"), partial: of("half"), points: run.points, streak: run.best, seconds: run.seconds, powers: run.used });
+    run.saved = true; store.set(key(run.name), run);
+    out.textContent = "Điểm đã lưu trên máy này";
+    reward(run);
+  } catch (e) {
+    out.innerHTML = `<span class="error">Chưa lưu được điểm. ${esc(e.message)}</span> <button class="btn" id="resave">Lưu lại</button>`;
+    $("#resave").onclick = record;
+  }
+}
+
+// Cấp và kỷ lục, tính lại từ bảng điểm vừa lưu.
+async function reward(run) {
+  const box = $("#reward");
+  try {
+    run.reward ??= await api("/api/stats").then(({ attempts }) => {
+      const now = attempts.at(-1), old = attempts.slice(0, -1), xp = ST.totalXp(attempts);
+      const same = old.filter((a) => a.test === run.name && a.scope === now.scope && a.points != null);
+      return { xp, up: ST.levelOf(xp).n > ST.levelOf(ST.totalXp(old)).n, record: same.length > 0 && now.points > Math.max(...same.map((a) => a.points)) };
+    });
+  } catch { return; } // điểm đã lưu rồi, thiếu phần này không sao
+  store.set(key(run.name), run);
+  if (!box?.isConnected) return;
+  const { xp, up, record } = run.reward;
+  box.innerHTML = `${up || record ? `<p class="up">${[up && `Lên cấp ${ST.levelOf(xp).n}!`, record && "Kỷ lục mới cho bài này!"].filter(Boolean).join(" ")}</p>` : ""}${ST.levelBar(xp)}`;
+}
+
+/* ---------- Thống kê ---------- */
+async function showStats() {
+  const mine = ++page;
+  S = test = null; leave(); leave = () => {};
+  document.title = "Thống kê – Săn bug";
+  main.innerHTML = `<p class="soft">Đang tính…</p>`;
+  let data;
+  try { data = await api("/api/stats"); }
+  catch (e) { if (mine === page) { main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`; $("#again").onclick = showStats; } return; }
+  if (mine !== page) return;
+  leave = ST.statsPage(main, data, { esc, inline, go: home });
+  window.scrollTo({ top: 0 });
+  $("h1", main).focus({ preventScroll: true });
+}
+
+/* ---------- Phím tắt ---------- */
+document.addEventListener("keydown", (e) => {
+  if (!S || e.altKey || e.metaKey || e.repeat) return;
+  if (e.target.matches("textarea")) {
+    if (e.ctrlKey && e.key === "Enter" && !e.target.readOnly) { e.preventDefault(); $("#reveal").click(); }
+    if (!e.target.readOnly) return;
+  }
+  if (e.ctrlKey || e.target.matches("select, input")) return;
+  if (e.key === "Enter" && !e.target.closest("button, a, summary")) $("#next")?.click();
+  const power = Object.keys(POWERS).find((k) => e.code === `Key${POWERS[k].key}`); // e.code để bộ gõ tiếng Việt không đổi phím
+  if (power && $(".powers")) return usePower(power);
+  const n = Number(e.key);
+  if (n >= 1 && n <= 8 && !locked) (main.querySelectorAll(".opt")[n - 1] ?? main.querySelectorAll(".grade button")[n - 1])?.click();
+});
+applyPrefs();
+async function boot() {
+  try {
+    ST = await import("./stats.mjs");
+  } catch (e) {
+    main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`;
+    $("#again").onclick = boot;
+    return;
+  }
+  $("#home").onclick = home;
+  $("#stats").onclick = showStats;
+  home();
+}
+boot();

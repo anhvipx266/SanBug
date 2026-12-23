@@ -1,0 +1,11 @@
+{
+  "name": "san-bug",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync-tests.mjs",
+    "dev": "npm run sync && node scripts/serve.mjs",
+    "test": "node --test"
+  }
+}
