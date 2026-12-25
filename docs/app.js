@@ -1,4 +1,4 @@
-import { api } from "./data.mjs?v=c548e9ea";
+import { api } from "./data.mjs?v=c08d4632";
 const $ = (s, el = document) => el.querySelector(s);
 const main = $("#main");
 let ST; // stats.mjs, nạp sau khi biết server là bản mới
@@ -639,7 +639,7 @@ function reveal(q) {
   $("#reveal").parentElement.hidden = true;
   $("#result").innerHTML = `<div class="answer"><h2>Đáp án mẫu</h2><div class="md">${md(q.explain, test.links)}</div></div>
     <p style="margin-bottom:10px">So với đáp án mẫu, câu của bạn:</p>
-    <div class="row grade"><button class="btn" data-m="ok">1. Đúng</button><button class="btn" data-m="half">2. Đúng một phần</button><button class="btn" data-m="no">3. Chưa đúng</button></div>`;
+    <div class="row grade"><button class="btn" data-m="ok"><span class="key">1. </span>Đúng</button><button class="btn" data-m="half"><span class="key">2. </span>Đúng một phần</button><button class="btn" data-m="no"><span class="key">3. </span>Chưa đúng</button></div>`;
   main.querySelectorAll(".grade button").forEach((b) => { b.onclick = () => { if (locked) return; locked = true; settle(q, b.dataset.m, null); }; });
   $(".grade button").focus({ preventScroll: true });
   $("#result").scrollIntoView({ block: "nearest", behavior: prefs.fx ? "smooth" : "auto" });
@@ -816,7 +816,7 @@ document.addEventListener("keydown", (e) => {
 applyPrefs();
 async function boot() {
   try {
-    ST = await import("./stats.mjs?v=c548e9ea");
+    ST = await import("./stats.mjs?v=c08d4632");
   } catch (e) {
     main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`;
     $("#again").onclick = boot;

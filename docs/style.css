@@ -364,3 +364,18 @@ button, select, summary { touch-action: manipulation; -webkit-tap-highlight-colo
 .btn.quiet { border-color: var(--line); color: var(--soft); background: none; padding: 6px 16px; font-size: .9rem; }
 @media (max-width: 560px) { .toggles button { font-size: .8rem; padding: 6px 5px; } }
 @media (max-width: 560px) { .powers .ico { padding: 5px; } }
+
+/* Số thứ tự của lựa chọn chỉ để bấm phím 1–4. Giữ nó nhỏ và nhạt để không lẫn với con số trong đáp án. */
+.opt { grid-template-columns: 26px minmax(0, 1fr); gap: 12px; }
+.opt kbd { height: 26px; font: 600 .8rem var(--display); color: var(--soft); }
+.grade .key { color: var(--soft); font-weight: 400; }
+/* Điện thoại và máy cảm ứng không có phím số: bỏ hẳn số, chữ của lựa chọn đứng đầu dòng.
+   Sau khi trả lời, ô bên phải hiện dấu ✓ hoặc ✕ để không chỉ dựa vào màu. */
+@media (max-width: 820px), (hover: none) and (pointer: coarse) {
+  .opt { grid-template-columns: minmax(0, 1fr) 24px; gap: 10px; padding: 12px 12px 12px 16px; font-size: 1.05rem; line-height: 1.5; }
+  .opt kbd { order: 2; height: 24px; border-radius: 50%; font-size: 0; visibility: hidden; }
+  .opt.ok kbd, .opt.no kbd { visibility: visible; }
+  .opt.ok kbd::before { content: "✓"; font-size: .9rem; }
+  .opt.no kbd::before { content: "✕"; font-size: .9rem; }
+  .grade .key { display: none; }
+}
