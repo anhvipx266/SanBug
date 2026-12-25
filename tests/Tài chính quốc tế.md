@@ -45,7 +45,7 @@
 - D. Quan hệ chính trị, quân sự, văn hóa, ngoại giao
 
 > [!success]- Đáp án
-> **D.**
+> **C.**
 
 ### 6. Điều kiện tiền đề quyết định sự phát triển của TCQT:
 - A. Phát triển nền kinh tế theo cơ chế thị trường
@@ -695,7 +695,7 @@
 - D. Các gia đình có nhu cầu chuyển đổi kiều hối, tham quan du lịch
 
 > [!success]- Đáp án
-> **A.**
+> **D.**
 
 ### 78. Có mấy phương pháp biểu thị tỷ giá hối đoái:
 - A. 3 phương pháp
@@ -778,11 +778,11 @@
 > [!success]- Đáp án
 > **C.**
 
-### 87. Khi ngân hàng thương mại niêm yết tỷ giá USD/VND = a - b thì:
-- A. Tỷ giá mua USD bằng VND của ngân hàng là b và tỷ giá bán USD lấy VND của ngân hàng là a
-- B. Tỷ giá mua USD bằng VND của ngân hàng là a và tỷ giá bán USD lấy VND của ngân hàng là a
-- C. Tỷ giá mua USD bằng VND của ngân hàng là a và tỷ giá bán USD lấy VND của ngân hàng là b
-- D. Tỷ giá mua USD bằng VND của ngân hàng là b và tỷ giá bán USD lấy VND của ngân hàng là b
+### 87. Khi ngân hàng thương mại niêm yết tỷ giá USD/VND = $a - b$ thì:
+- A. Tỷ giá mua USD bằng VND của ngân hàng là $b$ và tỷ giá bán USD lấy VND của ngân hàng là $a$
+- B. Tỷ giá mua USD bằng VND của ngân hàng là $a$ và tỷ giá bán USD lấy VND của ngân hàng là $a$
+- C. Tỷ giá mua USD bằng VND của ngân hàng là $a$ và tỷ giá bán USD lấy VND của ngân hàng là $b$
+- D. Tỷ giá mua USD bằng VND của ngân hàng là $b$ và tỷ giá bán USD lấy VND của ngân hàng là $b$
 
 > [!success]- Đáp án
 > **C.**
@@ -817,7 +817,7 @@
 ### 91. Trên thị trường kỳ hạn:
 - A. Các bên tham gia đồng ý mua hoặc bán đồng ngoại tệ trong tương lai với tỷ giá được xác định tại ngày giao dịch
 - B. Các bên tham gia đồng ý mua (không bán) đồng ngoại tệ trong tương lai với tỷ giá được xác định tại ngày giao dịch
-- C. Các bên tham gia chi trả ngày hôm nay cho một số lượng ngoại tệ cụ thể được nhận trong tương lai
+- C. Các bên tham gia chỉ trả ngày hôm nay cho một số lượng ngoại tệ cụ thể được nhận trong tương lai
 - D. Các bên tham gia hợp đồng đồng ý mua và bán một số lượng ngoại tệ xác định với tỷ giá giao ngay được duy trì trong tương lai
 
 > [!success]- Đáp án
@@ -866,7 +866,7 @@
 - D. Thị trường tài chính quốc tế quyết định
 
 > [!success]- Đáp án
-> **D.**
+> **A.**
 
 ### 97. Tỷ giá chính thức là do:
 - A. Ngân hàng nhà nước công bố
@@ -878,7 +878,7 @@
 > **A.**
 
 ### 98. Tỷ giá nào dưới đây là tỷ giá kỳ hạn?
-- A. Tỷ giá thỏa thuận được tính theo ngày làm việc T
+- A. Tỷ giá thỏa thuận được tính theo ngày làm việc $T$
 - B. Tỷ giá Chính thức do Ngân hàng Trung ương công bố
 - C. Tỷ giá thỏa thuận và tính $T+3$
 - D. Tất cả đều không đúng
@@ -922,29 +922,29 @@
 > [!success]- Đáp án
 > **B.**
 
-### 103. Cho các thông số sau: $S(USD/VND) = 21.220 - 21.280$; $S(EUR/USD) = 2,9185 - 2,9188$. Tính tỷ giá chéo $S(EUR/VND) = ?$
-- A. $S(EUR/VND) = 61.930 - 62.112$
-- B. $S(EUR/VND) = 61.400 - 61.600$
-- C. $S(EUR/VND) = 61,930 - 62,112$
-- D. $S(EUR/VND) = 61.500 - 61.550$
+### 103. Cho các thông số sau: $S(\text{USD/VND}) = 21.220 - 21.280$; $S(\text{EUR/USD}) = 2,9185 - 2,9188$. Tính tỷ giá chéo $S(\text{EUR/VND}) = ?$
+- A. $S(\text{EUR/VND}) = 61.930 - 62.112$
+- B. $S(\text{EUR/VND}) = 61.400 - 61.600$
+- C. $S(\text{EUR/VND}) = 61,930 - 62,112$
+- D. $S(\text{EUR/VND}) = 61.500 - 61.550$
 
 > [!success]- Đáp án
 > **A.** $S_{bid} = 2,9185 \times 21.220 = 61.930,57 \approx 61.930$; $S_{ask} = 2,9188 \times 21.280 = 62.112,06 \approx 62.112$.
 
-### 104. Cho các thông số sau: $E(GBP/USD) = 2,2344 - 2,2355$; $E(NZD/USD) = 0,2475 - 0,2483$. Tính tỷ giá chéo $E(GBP/NZD) = ?$
-- A. $E(GBP/NZD) = 8,9988 - 9,0323$
-- B. $E(GBP/NZD) = 8.9988 - 9.0323$
-- C. $E(GBP/NZD) = 8,5566 - 8,7888$
-- D. $E(GBP/NZD) = 8,9000 - 9,1000$
+### 104. Cho các thông số sau: $E(\text{GBP/USD}) = 2,2344 - 2,2355$; $E(\text{NZD/USD}) = 0,2475 - 0,2483$. Tính tỷ giá chéo $E(\text{GBP/NZD}) = ?$
+- A. $E(\text{GBP/NZD}) = 8,9988 - 9,0323$
+- B. $E(\text{GBP/NZD}) = 8.9988 - 9.0323$
+- C. $E(\text{GBP/NZD}) = 8,5566 - 8,7888$
+- D. $E(\text{GBP/NZD}) = 8,9000 - 9,1000$
 
 > [!success]- Đáp án
 > **A.** $E_{bid} = 2,2344 / 0,2483 \approx 8,9988$; $E_{ask} = 2,2355 / 0,2475 \approx 9,0323$.
 
-### 105. Một công ty XNK đồng thời cùng 1 lúc nhận được tiền hàng xuất khẩu là 50.000 EUR và phải thanh toán tiền hàng nhập khẩu là 100.000 AUD. Cho $S(AUD/USD) = 0,6714 - 0,6723$; $S(EUR/USD) = 1,1612 - 1,1622$. Tính tỷ giá chéo giao ngay $S(EUR/AUD) = ?$
-- A. $S(EUR/AUD) = 1,7272 - 1,7310$
-- B. $S(EUR/AUD) = 1.7272 - 1.7310$
-- C. $S(EUR/AUD) = 1,7000 - 1,7105$
-- D. $S(EUR/AUD) = 1,7200 - 1,7300$
+### 105. Một công ty XNK đồng thời cùng 1 lúc nhận được tiền hàng xuất khẩu là 50.000 EUR và phải thanh toán tiền hàng nhập khẩu là 100.000 AUD. Cho $S(\text{AUD/USD}) = 0,6714 - 0,6723$; $S(\text{EUR/USD}) = 1,1612 - 1,1622$. Tính tỷ giá chéo giao ngay $S(\text{EUR/AUD}) = ?$
+- A. $S(\text{EUR/AUD}) = 1,7272 - 1,7310$
+- B. $S(\text{EUR/AUD}) = 1.7272 - 1.7310$
+- C. $S(\text{EUR/AUD}) = 1,7000 - 1,7105$
+- D. $S(\text{EUR/AUD}) = 1,7200 - 1,7300$
 
 > [!success]- Đáp án
 > **A.** $S_{bid} = 1,1612 / 0,6723 \approx 1,7272$; $S_{ask} = 1,1622 / 0,6714 \approx 1,7310$.
@@ -1010,7 +1010,7 @@
 - D. Tăng lên
 
 > [!success]- Đáp án
-> **B.**
+> **A.**
 
 ### 113. Hàng năm WB tại Việt Nam trả lương cho nhân viên người Việt Nam làm cho tổ chức này, nghiệp vụ đó được phản ánh vào:
 - A. Cán cân vãng lai
@@ -1111,7 +1111,7 @@
 > [!success]- Đáp án
 > **C.**
 
-### 124. Ngày 15/3/2015, một Việt kiều có 20.000 USD và 10.000 GBP đến NHTM Việt Nam xin gửi tiết kiệm kỳ hạn 1 năm. Lãi suất tiết kiệm của USD là 1,05%/năm; lãi suất tiết kiệm của GBP là 0,95%/năm. Tỷ giá hiện hành $1 \text{ GBP} = 1,10 \text{ USD}$. Việt kiều này nên gửi theo phương án nào để có lợi nhất?
+### 124. Ngày 15/3/2015, một Việt kiều có 20.000 USD và 10.000 GBP đến NHTM Việt Nam xin gửi tiết kiệm kỳ hạn 1 năm. Lãi suất tiết kiệm của USD là 1,05%/năm; lãi suất tiết kiệm của GBP là 0,95%/năm. Tỷ giá hiện hành 1 GBP = 1,10 USD. Việt kiều này nên gửi theo phương án nào để có lợi nhất?
 - A. Chỉ gửi 20.000 USD
 - B. Chỉ gửi 10.000 GBP
 - C. Gửi tất cả bằng GBP
@@ -1174,7 +1174,7 @@
 > [!success]- Đáp án
 > **B.**
 
-### 131. Cho tỷ giá giao ngay $S(USD/VND) = 25.000 - 25.050$. Lãi suất USD là 4%/năm, lãi suất VND là 6%/năm. Tỷ giá kỳ hạn 1 năm mua vào $F_{bid}(USD/VND)$ xấp xỉ bằng:
+### 131. Cho tỷ giá giao ngay $S(\text{USD/VND}) = 25.000 - 25.050$. Lãi suất USD là 4%/năm, lãi suất VND là 6%/năm. Tỷ giá kỳ hạn 1 năm mua vào $F_{\text{bid}}(\text{USD/VND})$ xấp xỉ bằng:
 - A. 25.481 VND
 - B. 24.528 VND
 - C. 25.532 VND
@@ -1201,7 +1201,7 @@
 > [!success]- Đáp án
 > **B.**
 
-### 134. Khi tỷ giá giao ngay $S(USD/VND) = 25.400 - 25.450$, một doanh nghiệp xuất khẩu muốn bán 100.000 USD cho ngân hàng thương mại sẽ nhận được số tiền VND là:
+### 134. Khi tỷ giá giao ngay $S(\text{USD/VND}) = 25.400 - 25.450$, một doanh nghiệp xuất khẩu muốn bán 100.000 USD cho ngân hàng thương mại sẽ nhận được số tiền VND là:
 - A. 2.545.000.000 VND
 - B. 2.540.000.000 VND
 - C. 2.542.500.000 VND
@@ -1210,7 +1210,7 @@
 > [!success]- Đáp án
 > **B.** DN bán USD nên áp dụng tỷ giá mua vào của NH: $100.000 \times 25.400 = 2.540.000.000 \text{ VND}$.
 
-### 135. Khi tỷ giá giao ngay $S(EUR/USD) = 1,0820 - 1,0850$, một công ty cần mua 50.000 EUR bằng USD tại ngân hàng sẽ phải chi trả bao nhiêu USD?
+### 135. Khi tỷ giá giao ngay $S(\text{EUR/USD}) = 1,0820 - 1,0850$, một công ty cần mua 50.000 EUR bằng USD tại ngân hàng sẽ phải chi trả bao nhiêu USD?
 - A. 54.100 USD
 - B. 54.250 USD
 - C. 54.175 USD
@@ -1282,7 +1282,7 @@
 - D. Giảm lãi suất tín dụng, giảm giá đồng ngoại tệ
 
 > [!success]- Đáp án
-> **B.**
+> **A.**
 
 ### 143. Đâu là một trong những nhân tố khiến các nhà đầu tư thực hiện đầu tư trực tiếp nước ngoài?
 - A. Rút ngắn chu kỳ sống của sản phẩm
@@ -1291,7 +1291,7 @@
 - D. Đầu tư ngắn hạn nhằm thu được lợi nhuận cao
 
 > [!success]- Đáp án
-> **A.**
+> **B.**
 
 ### 144. Các nhà đầu tư nước ngoài đầu tư vào Việt Nam trong các lĩnh vực được khuyến khích đầu tư nào sau đây?
 - A. Sản xuất hàng xuất khẩu, nuôi trồng chế biến nông, lâm, thủy sản
@@ -1367,7 +1367,7 @@
 
 ### 152. Trong FDI, bên đầu tư có thể nhận được những ưu thế nào sau đây:
 - A. Khai thác các lợi thế so sánh ở nước nhận đầu tư
-- B. Tiêu thụ các máy móc thiết bị đang trong giai đoạn "lão hóa"
+- B. Tiêu thụ các máy móc thiết bị đang trong giai đoạn “lão hóa”
 - C. Mở rộng ảnh hưởng kinh tế và thị trường tiêu thụ sản phẩm
 - D. Tất cả những ưu thế trên
 
@@ -1430,7 +1430,7 @@
 
 ### 159. Trong FDI, bên đầu tư nhận được ưu thế nào sau đây:
 - A. Khai thác các lợi thế so sánh ở nước nhận đầu tư
-- B. Tiêu thụ các máy móc thiết bị đang trong giai đoạn "lão hóa"
+- B. Tiêu thụ các máy móc thiết bị đang trong giai đoạn “lão hóa”
 - C. Mở rộng ảnh hưởng kinh tế và thị trường tiêu thụ sản phẩm
 - D. Tất cả đều đúng
 
@@ -1635,7 +1635,7 @@
 > [!success]- Đáp án
 > **A.**
 
-### 182. Mục tiêu "tìm kiếm tài nguyên" (Resource-seeking FDI) thường thúc đẩy doanh nghiệp đầu tư ra nước ngoài khi:
+### 182. Mục tiêu “tìm kiếm tài nguyên” (Resource-seeking FDI) thường thúc đẩy doanh nghiệp đầu tư ra nước ngoài khi:
 - A. Quốc gia xuất khẩu vốn thiếu hụt nguyên nhiên liệu, khoáng sản hoặc nguồn lực đầu vào đặc thù
 - B. Quốc gia xuất khẩu vốn đã bão hòa thị trường tiêu thụ trong nước
 - C. Chi phí vận tải quốc tế tăng lên vô hạn
@@ -1718,7 +1718,7 @@
 > [!success]- Đáp án
 > **D.**
 
-### 191. Điền đáp án đúng vào chỗ trống: Căn cứ vào mục đích sử dụng, Hỗ trợ căn bản là khoản ODA... trong đó thường là các khoản vay ưu đãi.
+### 191. Điền đáp án đúng vào chỗ trống: Căn cứ vào mục đích sử dụng, Hỗ trợ căn bản là khoản ODA ___ trong đó thường là các khoản vay ưu đãi.
 - A. Các chương trình dự án đầu tư xây dựng cơ sở hạ tầng kinh tế xã hội và bảo vệ môi trường
 - B. Tài trợ cho chuyển giao chính thức, chuyển giao công nghệ, phát triển năng lực, phát triển thể chế, nghiên cứu đầu tư từ các chương trình, dự án phát triển nguồn nhân lực...
 - C. Không gắn với đầu tư cụ thể như hỗ trợ cán cân thanh toán, hỗ trợ trả nợ
@@ -1727,7 +1727,7 @@
 > [!success]- Đáp án
 > **A.**
 
-### 192. Điền đáp án đúng vào chỗ trống: ODA căn cứ vào hình thức thực hiện các khoản tài trợ, ODA hỗ trợ chương trình là khoản ODA... được áp dụng cho các quốc gia đã sử dụng ODA hiệu quả.
+### 192. Điền đáp án đúng vào chỗ trống: ODA căn cứ vào hình thức thực hiện các khoản tài trợ, ODA hỗ trợ chương trình là khoản ODA ___ được áp dụng cho các quốc gia đã sử dụng ODA hiệu quả.
 - A. Người nhận không phải chịu bất cứ ràng buộc nào
 - B. Không gắn với các dự án đầu tư cụ thể như hỗ trợ cán cân thanh toán quốc tế, hỗ trợ trả nợ
 - C. Dành cho một mục đích tổng quát nào đó trong một khoảng thời gian xác định, thường gắn với nhiều dự án chi tiết cụ thể trong một chương trình tổng thể
@@ -1755,7 +1755,7 @@
 > **C.**
 
 ### 195. Tài trợ quốc tế của Chính phủ bao gồm các khoản:
-- A. Viện trợ ODA; Viện trợ quân sự, cứu trợ nhân đạo
+- A. Viện trợ ODA; Viện trợ quân sự; cứu trợ nhân đạo
 - B. Vay thương mại, vay ưu đãi quốc tế & viện trợ không hoàn lại
 - C. Vay thương mại; viện trợ quân sự, cứu trợ nhân đạo
 - D. Vay ưu đãi Quốc tế; cứu trợ nhân đạo
@@ -1766,7 +1766,7 @@
 ### 196. Tín dụng hỗ trợ xuất nhập khẩu là:
 - A. Các khoản vay nước ngoài của chính phủ theo điều kiện thị trường không ưu đãi gì
 - B. Các nguồn tài trợ ưu đãi của một hay một số quốc gia cung cấp cho một quốc gia khác nhằm thúc đẩy phát triển kinh tế xã hội
-- C. Khoản tín dụng ưu đãi trong "Hội đồng tương trợ kinh tế", dùng khi nước thành viên nhập siêu từ các nước trong khối, lãi suất thấp/0%, trả nợ bằng hàng xuất khẩu trong tương lai
+- C. Khoản tín dụng ưu đãi trong “Hội đồng tương trợ kinh tế”, dùng khi nước thành viên nhập siêu từ các nước trong khối, lãi suất thấp/0%, trả nợ bằng hàng xuất khẩu trong tương lai
 - D. Các chương trình đầu tư xây dựng cơ sở hạ tầng, kinh tế xã hội và bảo vệ môi trường
 
 > [!success]- Đáp án
@@ -2051,7 +2051,7 @@
 - D. Khu vực mậu dịch tự do, Liên minh kinh tế, Liên minh thuế quan, Thị trường chung
 
 > [!success]- Đáp án
-> **C.**
+> **A.**
 
 ### 228. Liên minh kinh tế phát triển hơn liên minh thuế quan ở chỗ:
 - A. Có biểu thuế quan chung
@@ -2108,9 +2108,9 @@
 > **A.**
 
 ### 234. Việc chính phủ tiến hành trợ cấp xuất khẩu cho các doanh nghiệp là vi phạm nguyên tắc nào của WTO trong thương mại quốc tế?
-- A. Nguyên tắc "mở cửa thị trường"
+- A. Nguyên tắc “mở cửa thị trường”
 - B. Nguyên tắc công khai, minh bạch
-- C. Nguyên tắc "cạnh tranh công bằng"
+- C. Nguyên tắc “cạnh tranh công bằng”
 - D. Nguyên tắc không phân biệt đối xử
 
 > [!success]- Đáp án
@@ -2557,7 +2557,7 @@
 - D. Cả A và B đều đúng
 
 > [!success]- Đáp án
-> **D.**
+> **A.**
 
 ### 284. Thiệt hại nào dưới đây phải bồi hoàn trong bảo hiểm trách nhiệm dân sự đối với người thứ ba?
 - A. Thiệt hại về hành lý, hàng hóa, tư trang, án phí dân sự và các chi phí hợp lý
@@ -2566,7 +2566,7 @@
 - D. Đáp án A và B
 
 > [!success]- Đáp án
-> **D.**
+> **B.**
 
 ### 285. Khi tiến hành bồi thường tái bảo hiểm cần phải xác định các yếu tố cơ bản nào sau đây?
 - A. Thiệt hại phải bồi thường, xem xét bảng kê khai thiệt hại, thông báo thanh toán, thời hạn thanh toán, thiệt hại cần thanh toán ngay

@@ -1,4 +1,4 @@
-import { api } from "./data.mjs?v=c08d4632";
+import { api } from "./data.mjs?v=17f95c63";
 const $ = (s, el = document) => el.querySelector(s);
 const main = $("#main");
 let ST; // stats.mjs, nạp sau khi biết server là bản mới
@@ -153,7 +153,7 @@ const LINES = {
 };
 // Tên của bé thú ở từng hình dạng: mỗi lần thua là một bộ cánh mới, dễ thương hơn.
 const FORMS = ["", "thắt nơ", "đội hoa", "thiên thần", "công chúa"];
-const bossTitle = (name, form = 0) => [bossOf(name).name, FORMS[Math.min(form, 4)], form > 4 ? `cấp ${form - 3}` : ""].filter(Boolean).join(" ");
+const bossTitle = (name, form = 0) => [bossOf(name).name, (bossOf(name).forms ?? FORMS)[Math.min(form, 4)], form > 4 ? `cấp ${form - 3}` : ""].filter(Boolean).join(" ");
 const EVOLVE_NEWS = "Bé thú có bộ cánh mới";
 const AURA = 1;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -174,20 +174,28 @@ function aura() {
   b.style.setProperty("--aura", bossOf(S.name, S.form).skin[AURA]);
   b.style.setProperty("--aura-size", `${Math.min(S.form, 4) * 4}px`);
 }
-const bossOf = (name) => { const h = hash(name); return { kind: SPECIES[(h >>> 13) % 5], skin: SKINS[(h >>> 4) % 6], name: NAMES[(h >>> 8) % 6] }; };
+// Bài có boss chọn riêng thay cho boss tính từ tên bài. Sâu róm tới hình dạng thứ ba thì hóa bướm.
+const BOSS_FOR = { "Tài chính quốc tế": { kind: "worm", skin: SKINS[2], name: "Sâu Róm", forms: ["", "thắt nơ", "đội hoa", "hóa bướm", "bướm công chúa"] } };
+const bossOf = (name) => { const h = hash(name); return { kind: SPECIES[(h >>> 13) % 5], skin: SKINS[(h >>> 4) % 6], name: NAMES[(h >>> 8) % 6], ...BOSS_FOR[name] }; };
 // Phụ kiện theo hình dạng: 1 nơ, 2 vòng hoa, 3 vòng thánh và cánh, 4 vương miện, cánh và cầu vồng.
 function bossSvg(name, form = 0) {
   const { kind, skin: [fill, line, pale] } = bossOf(name), lv = Math.min(form, 4);
-  const ink = "#4a2340", pink = "#ff9ec4", gold = "#ffc94d", frog = kind === "frog";
+  const ink = "#4a2340", pink = "#ff9ec4", gold = "#ffc94d", frog = kind === "frog", worm = kind === "worm";
   const shape = `fill="${fill}" stroke="${line}" stroke-width="3" stroke-linejoin="round"`;
   const pair = (s) => `${s}<g transform="translate(120 0) scale(-1 1)">${s}</g>`; // vẽ bên trái, soi gương sang phải
   const ex = frog ? 36 : 41, ey = frog ? 31 : 58, big = 1 + lv * .05;
   const star = (x, y, s, c) => `<path class="twinkle" fill="${c}" d="M${x} ${y - s}l${s * .3} ${s * .7} ${s * .7} ${s * .3}-${s * .7} ${s * .3}-${s * .3} ${s * .7}-${s * .3}-${s * .7}-${s * .7}-${s * .3} ${s * .7}-${s * .3}z"/>`;
   const flower = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cy="-4.2" r="3.4" fill="${c}" transform="rotate(${a})"/>`).join("")}<circle r="2.5" fill="${gold}"/></g>`;
   const bow = `<g transform="translate(88 31) rotate(20)"><path fill="#ff6fa5" stroke="#c2356f" stroke-width="2" stroke-linejoin="round" d="M0 0l-13-8v16zM0 0l13-8v16z"/><circle r="4.2" fill="${pink}" stroke="#c2356f" stroke-width="2"/></g>`;
-  const wings = pair(`<path fill="#fff" stroke="#d9c2ff" stroke-width="2.5" stroke-linejoin="round" d="M20 58C6 40-8 50 0 62c-8 2-5 13 5 12c-3 8 9 11 17 2z"/>`);
+  const wings = worm
+    ? pair(`<path fill="#ffc6de" stroke="#d9628f" stroke-width="2.5" stroke-linejoin="round" d="M22 58C14 22-8 24-3 46C-4 54 6 60 22 60zM22 62C4 62-5 72 2 83C9 91 20 80 22 64z"/><circle cx="6" cy="42" r="4.5" fill="#fff" opacity=".85"/><circle cx="9" cy="74" r="3.5" fill="#d2b4ff"/>`)
+    : pair(`<path fill="#fff" stroke="#d9c2ff" stroke-width="2.5" stroke-linejoin="round" d="M20 58C6 40-8 50 0 62c-8 2-5 13 5 12c-3 8 9 11 17 2z"/>`);
   const rainbow = ["#ffd3e4", "#fff3a6", "#c5f7df"].map((c, i) => `<circle cx="60" cy="60" r="${57 - i * 5}" stroke="${c}" stroke-width="4" opacity=".85"/>`).join("");
-  const behind = [``, ``, ``, wings, rainbow + wings][lv];
+  const behind = [``, ``, ``, wings, (worm ? "" : rainbow) + wings][lv];
+  // Sâu róm: đầu thu nhỏ nằm bên trái, ba đốt thân có lông tơ nối ra sau.
+  const hair = (x, y, r) => [-34, 0, 34].map((a) => { const t = a * Math.PI / 180, sx = Math.sin(t), cy = Math.cos(t); return `M${(x + r * sx).toFixed(1)} ${(y - r * cy).toFixed(1)}l${(5 * sx).toFixed(1)} ${(-5 * cy).toFixed(1)}`; }).join("");
+  const seg = (x, y, r, c) => `<ellipse ${shape} cx="${x - 5}" cy="99" rx="4.5" ry="3"/><ellipse ${shape} cx="${x + 6}" cy="99" rx="4.5" ry="3"/><circle fill="${c}" stroke="${line}" stroke-width="3" cx="${x}" cy="${y}" r="${r}"/><path stroke="${line}" stroke-width="2.2" stroke-linecap="round" d="${hair(x, y, r)}"/>`;
+  const tail = worm ? seg(108, 86, 11, fill) + seg(96, 81, 17, pale) + seg(78, 78, 20, fill) : "";
   const wear = [
     ``,
     bow,
@@ -201,12 +209,13 @@ function bossSvg(name, form = 0) {
     bear: pair(`<circle ${shape} cx="24" cy="33" r="13"/><circle fill="${pale}" cx="24" cy="33" r="6"/>`),
     chick: `<path ${shape} d="M60 27q-10-14-1-18q-1 7 5 5q-1-6 6-6q-1 8-5 19z"/>` + pair(`<ellipse ${shape} cx="13" cy="72" rx="8" ry="13" transform="rotate(18 13 72)"/>`),
     frog: pair(`<circle ${shape} cx="36" cy="32" r="15"/>`),
+    worm: pair(`<path stroke="${line}" stroke-width="3" stroke-linecap="round" d="M46 31q-9-11-5-21"/><circle cx="41" cy="9" r="5" fill="${pink}" stroke="${line}" stroke-width="2"/>`) + `<path stroke="${line}" stroke-width="2.6" stroke-linecap="round" d="M53 26l-3-8M60 25v-9M67 26l3-8"/>`,
   }[kind];
   const front = {
     cat: pair(`<path stroke="${line}" stroke-width="2" stroke-linecap="round" d="M9 60l13 2M10 70l12-2"/>`) + `<path fill="${pink}" d="M57 63h6l-3 3.5z"/>`,
     bunny: `<rect x="56.5" y="71" width="7" height="6" rx="1.5" fill="#fff" stroke="${line}" stroke-width="1.5"/>`,
     bear: `<ellipse cx="60" cy="70" rx="15" ry="11" fill="${pale}"/><ellipse cx="60" cy="64.5" rx="4.5" ry="3.2" fill="${ink}"/>`,
-    chick: "", frog: "",
+    chick: "", frog: "", worm: "",
   }[kind];
   const mouth = kind === "chick"
     ? `<path fill="#ffb347" stroke="#d98a4f" stroke-width="2" stroke-linejoin="round" d="M53 65h14l-7 8z"/>`
@@ -217,11 +226,11 @@ function bossSvg(name, form = 0) {
       <circle cx="${ex + 2}" cy="${ey - 3}" r="${2.4 * big}" fill="#fff"/><circle cx="${122 - ex}" cy="${ey - 3}" r="${2.4 * big}" fill="#fff"/><circle cx="${ex - 2}" cy="${ey + 3.5}" r="1.2" fill="#fff"/><circle cx="${118 - ex}" cy="${ey + 3.5}" r="1.2" fill="#fff"/></g>
     <g fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <g class="laugh-only">${pair(`<path d="M${ex - 6} ${ey + 3}q6-9 12 0"/>`)}</g><g class="hurt-only">${pair(`<path d="M${ex - 5} ${ey - 5}l10 5-10 5"/>`)}</g></g>`;
-  return `<svg class="pal" viewBox="0 0 120 110" fill="none" aria-hidden="true"><ellipse cx="60" cy="104" rx="36" ry="5" fill="#0000002b"/>
-    ${behind}${back}<ellipse ${shape} cx="60" cy="62" rx="46" ry="38"/><ellipse cx="60" cy="82" rx="24" ry="13" fill="${pale}" opacity=".8"/>
+  return `<svg class="pal" viewBox="0 0 120 110" fill="none" aria-hidden="true"><ellipse cx="${worm ? 64 : 60}" cy="104" rx="${worm ? 52 : 36}" ry="5" fill="#0000002b"/>
+    ${worm && lv === 4 ? rainbow : ""}${tail}<g${worm ? ' transform="translate(4 26) scale(.72)"' : ""}>${behind}${back}<ellipse ${shape} cx="60" cy="62" rx="46" ry="38"/><ellipse cx="60" cy="82" rx="24" ry="13" fill="${pale}" opacity=".8"/>
     <ellipse cx="35" cy="38" rx="9" ry="5" fill="#fff" opacity=".5" transform="rotate(-28 35 38)"/>
-    ${pair(`<ellipse ${shape} cx="40" cy="97" rx="11" ry="6.5"/>`)}${front}
-    ${pair(`<ellipse cx="${frog ? 26 : 28}" cy="${frog ? 62 : 69}" rx="7" ry="4.2" fill="#ff8fb8" opacity=".75"/>`)}${eyes}${mouth}${wear}</svg>`;
+    ${worm ? "" : pair(`<ellipse ${shape} cx="40" cy="97" rx="11" ry="6.5"/>`)}${front}
+    ${pair(`<ellipse cx="${frog ? 26 : 28}" cy="${frog ? 62 : 69}" rx="7" ry="4.2" fill="#ff8fb8" opacity=".75"/>`)}${eyes}${mouth}${wear}</g></svg>`;
 }
 function confetti() {
   if (!prefs.fx) return;
@@ -816,7 +825,7 @@ document.addEventListener("keydown", (e) => {
 applyPrefs();
 async function boot() {
   try {
-    ST = await import("./stats.mjs?v=c08d4632");
+    ST = await import("./stats.mjs?v=17f95c63");
   } catch (e) {
     main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`;
     $("#again").onclick = boot;
