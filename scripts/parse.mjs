@@ -1,5 +1,7 @@
 // Đọc đề Markdown. Không ghi gì ra đĩa.
 
+// Lựa chọn kiểu "Tất cả đều đúng", "Cả A và B": xáo thứ tự sẽ làm sai nghĩa, nên giữ nguyên thứ tự cả câu.
+const FIXED = /đáp án trên|(^|[\s(])(cả|đáp án|câu|ý|phương án) [A-H](?![\p{L}\d])|^\(?[A-H]\)?(,| và| hoặc) \(?[A-H]\)?(?![\p{L}\d])|^tất cả (các |những )?(đáp án|câu|ý|phương án|đều|.* trên)|^không (có )?(đáp án|câu|phương án)|^cả (hai|ba|bốn) (đáp án|câu|ý|phương án|đều)|đều (đúng|sai)$/iu;
 const ANSWER = /^> \[!success\][-+]? *Đáp án *$/;
 
 export function parseTest(source) {
@@ -67,6 +69,6 @@ function parseQuestion({ id, prompt, section, lines }) {
   q.options = options.map((o) => o.text);
   q.correct = correct;
   // Lời giải nhắc tới chữ cái khác ("ngược với D") thì xáo lựa chọn sẽ làm sai nghĩa.
-  q.fixed = /(^|[\s(])[A-H](?=[\s.,;:)]|$)/.test(q.explain) || options.some((o) => /đáp án trên|cả [A-H]\b/i.test(o.text));
+  q.fixed = /(^|[\s(])[A-H](?=[\s.,;:)]|$)/.test(q.explain) || options.some((o) => FIXED.test(o.text));
   return q;
 }

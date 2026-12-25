@@ -2,7 +2,7 @@
 
 Web làm test dạng game (đánh boss, power, điểm, thống kê). Bản tĩnh, chạy trên GitHub Pages, không có máy chủ.
 
-- Đề nằm trong `tests/*.md` của thư mục này, gom thành `docs/data/tests.json`. Hiện chỉ có một bài: Định giá doanh nghiệp, 135 câu.
+- Đề nằm trong `tests/*.md` của thư mục này, gom thành `docs/data/tests.json`. Hiện có hai bài: Định giá doanh nghiệp (135 câu) và Tài chính quốc tế (287 câu).
 - Điểm và lượt đang làm dở chỉ nằm trong trình duyệt của từng máy (localStorage). Xóa dữ liệu trình duyệt là mất.
 - **Mọi thứ trong `docs/` là công khai, kể cả đáp án.** Đừng soạn đề chứa thông tin riêng tư.
 
