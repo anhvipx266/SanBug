@@ -1,4 +1,4 @@
-import { api } from "./data.mjs?v=e00b58e8";
+import { api } from "./data.mjs?v=c548e9ea";
 const $ = (s, el = document) => el.querySelector(s);
 const main = $("#main");
 let ST; // stats.mjs, nạp sau khi biết server là bản mới
@@ -53,6 +53,7 @@ const sfx = {
   double: () => beep([[988, 0, .12], [1319, .05, .2], [988, .2, .12], [1568, .25, .4]], .08),
   shield: () => beep([[523, 0, .5], [659, .05, .5], [784, .1, .5], [1047, .15, .7]], .06),
   off: () => beep([[587, 0, .2, 440]], .06),
+  evolve: () => beep([[784, 0, .1], [988, .08, .1], [1319, .16, .1], [1568, .24, .14], [2093, .34, .45]], .08),
   win: () => beep([[784, 0, .18], [988, .12, .18], [1175, .24, .18], [1568, .36, .5], [2093, .5, .6]]),
 };
 
@@ -139,21 +140,61 @@ const SPECIES = ["cat", "bunny", "bear", "chick", "frog"];
 const SKINS = [["#ffb3d1", "#d9628f", "#fff0f6"], ["#d9c2ff", "#8f6bd1", "#f6efff"], ["#b5efd8", "#4fae8a", "#ecfff7"], ["#ffd6b0", "#d98a4f", "#fff4e8"], ["#fff3d6", "#d9a94f", "#ffffff"], ["#bfe3ff", "#5a9bd4", "#f0f9ff"]];
 const NAMES = ["Mochi", "Bông Gòn", "Kẹo Dẻo", "Bánh Flan", "Sữa Dâu", "Đậu Đỏ"];
 const LINES = {
-  start: ["Hi hi, bắt được tớ không nào?", "Tớ đợi cậu nãy giờ đó nha!"],
-  hit: ["Ui da! Cậu học bài thật à?", "Á, nhột quá!", "Khoan khoan, cho tớ thở tí!", "Hức, cậu giỏi ghê…"],
-  crit: ["Cậu giỏi quá, tớ sợ rồi!", "Dừng lại đi mà, tớ xin đó!"],
-  half: ["Suýt trúng tớ rồi nha.", "Mới chạm được cái đuôi thôi."],
-  miss: ["Hì hì, trượt rồi nè!", "Đọc lời giải đi, tớ đợi cậu.", "Câu này tớ giữ nha!"],
-  dead: ["Tớ chịu thua… hẹn gặp lại nha!"],
+  start: ["Hi hi, bắt được tớ không nào?", "Tớ đợi cậu nãy giờ đó nha!", "Hôm nay cậu học bài chưa đó?", "Chơi với tớ một lúc nha!", "Cậu tới rồi! Tớ mừng ghê."],
+  hit: ["Ui da! Cậu học bài thật à?", "Á, nhột quá!", "Khoan khoan, cho tớ thở tí!", "Hức, cậu giỏi ghê…", "Oái, trúng má tớ rồi!", "Cậu thuộc bài ghê á.", "Từ từ thôi, tớ chóng mặt.", "Ơ kìa, câu này mà cậu cũng biết!"],
+  crit: ["Cậu giỏi quá, tớ sợ rồi!", "Dừng lại đi mà, tớ xin đó!", "Đúng liên tục luôn, ghê thiệt!", "Tớ chạy không kịp nữa rồi!", "Cậu là học bá hả?"],
+  half: ["Suýt trúng tớ rồi nha.", "Mới chạm được cái đuôi thôi.", "Gần lắm rồi đó!", "Trúng có xíu à, hông đau."],
+  miss: ["Hì hì, trượt rồi nè!", "Đọc lời giải đi, tớ đợi cậu.", "Câu này tớ giữ nha!", "Hổng sao, lần sau cậu nhớ liền à.", "Lêu lêu, hụt rồi!", "Tớ né được rồi nha.", "Cậu coi lại câu này giùm tớ nhé."],
+  low: ["Tớ mệt quá rồi…", "Nhẹ tay thôi nha, tớ sắp xỉu.", "Còn xíu tim thôi à, hu hu.", "Cho tớ nghỉ một tí được hông?"],
+  dead: ["Tớ chịu thua… nhưng chờ xíu nha!", "Cậu thắng rồi! Giỏi quá à.", "Oa, tớ thua thiệt rồi.", "Hức, cho tớ đi thay đồ cái đã."],
+  reborn: ["Tèn ten! Tớ xinh hơn chưa?", "Tớ quay lại rồi nè, đẹp hông?", "Thay đồ xong rồi, chơi tiếp nha!", "Cậu thấy bộ mới của tớ sao?", "Lần này tớ dễ thương gấp đôi đó!"],
+  later: ["Để sau hả? Tớ nhớ đó nha.", "Lát mình gặp lại câu này nha!", "Ừa, từ từ cũng được."],
+  power: ["Ớ, cậu có phép thuật hả?", "Chơi vậy ăn gian à nha!", "Oa, lấp lánh quá!"],
 };
+// Tên của bé thú ở từng hình dạng: mỗi lần thua là một bộ cánh mới, dễ thương hơn.
+const FORMS = ["", "thắt nơ", "đội hoa", "thiên thần", "công chúa"];
+const bossTitle = (name, form = 0) => [bossOf(name).name, FORMS[Math.min(form, 4)], form > 4 ? `cấp ${form - 3}` : ""].filter(Boolean).join(" ");
+const EVOLVE_NEWS = "Bé thú có bộ cánh mới";
+const AURA = 1;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+// Boss nói một câu thuộc loại `kind`, tránh lặp lại câu vừa nói.
+let lastLine = "";
+function say(kind) {
+  const el = $(".say");
+  if (!el) return;
+  const fresh = LINES[kind].filter((l) => l !== lastLine);
+  el.textContent = lastLine = pick(fresh.length ? fresh : LINES[kind]);
+}
+// Máu của mỗi hình dạng: khoảng một phần năm số câu, để một lượt gặp được vài hình dạng.
+const formHp = (n) => Math.max(30, Math.ceil(n / 5) * 10);
+// Hình dạng càng cao thì quầng sáng quanh boss càng rõ.
+function aura() {
+  const b = $(".boss");
+  if (!b) return;
+  b.style.setProperty("--aura", bossOf(S.name, S.form).skin[AURA]);
+  b.style.setProperty("--aura-size", `${Math.min(S.form, 4) * 4}px`);
+}
 const bossOf = (name) => { const h = hash(name); return { kind: SPECIES[(h >>> 13) % 5], skin: SKINS[(h >>> 4) % 6], name: NAMES[(h >>> 8) % 6] }; };
-function bossSvg(name) {
-  const { kind, skin: [fill, line, pale] } = bossOf(name);
-  const ink = "#4a2340", pink = "#ff9ec4", frog = kind === "frog";
+// Phụ kiện theo hình dạng: 1 nơ, 2 vòng hoa, 3 vòng thánh và cánh, 4 vương miện, cánh và cầu vồng.
+function bossSvg(name, form = 0) {
+  const { kind, skin: [fill, line, pale] } = bossOf(name), lv = Math.min(form, 4);
+  const ink = "#4a2340", pink = "#ff9ec4", gold = "#ffc94d", frog = kind === "frog";
   const shape = `fill="${fill}" stroke="${line}" stroke-width="3" stroke-linejoin="round"`;
   const pair = (s) => `${s}<g transform="translate(120 0) scale(-1 1)">${s}</g>`; // vẽ bên trái, soi gương sang phải
-  const ex = frog ? 36 : 41, ey = frog ? 31 : 58;
+  const ex = frog ? 36 : 41, ey = frog ? 31 : 58, big = 1 + lv * .05;
+  const star = (x, y, s, c) => `<path class="twinkle" fill="${c}" d="M${x} ${y - s}l${s * .3} ${s * .7} ${s * .7} ${s * .3}-${s * .7} ${s * .3}-${s * .3} ${s * .7}-${s * .3}-${s * .7}-${s * .7}-${s * .3} ${s * .7}-${s * .3}z"/>`;
+  const flower = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cy="-4.2" r="3.4" fill="${c}" transform="rotate(${a})"/>`).join("")}<circle r="2.5" fill="${gold}"/></g>`;
+  const bow = `<g transform="translate(88 31) rotate(20)"><path fill="#ff6fa5" stroke="#c2356f" stroke-width="2" stroke-linejoin="round" d="M0 0l-13-8v16zM0 0l13-8v16z"/><circle r="4.2" fill="${pink}" stroke="#c2356f" stroke-width="2"/></g>`;
+  const wings = pair(`<path fill="#fff" stroke="#d9c2ff" stroke-width="2.5" stroke-linejoin="round" d="M20 58C6 40-8 50 0 62c-8 2-5 13 5 12c-3 8 9 11 17 2z"/>`);
+  const rainbow = ["#ffd3e4", "#fff3a6", "#c5f7df"].map((c, i) => `<circle cx="60" cy="60" r="${57 - i * 5}" stroke="${c}" stroke-width="4" opacity=".85"/>`).join("");
+  const behind = [``, ``, ``, wings, rainbow + wings][lv];
+  const wear = [
+    ``,
+    bow,
+    flower(33, 36, pink) + flower(45, 28, "#fff") + flower(60, 25, "#d2b4ff") + flower(75, 28, "#fff") + flower(87, 36, pink) + star(108, 20, 5, gold),
+    `<ellipse cx="60" cy="9" rx="20" ry="5.5" stroke="${gold}" stroke-width="4.5"/><ellipse cx="60" cy="9" rx="20" ry="5.5" stroke="#fff6cc" stroke-width="1.5"/>` + bow + star(12, 24, 5, gold) + star(108, 84, 4, pink),
+    `<path fill="${gold}" stroke="#d98a00" stroke-width="2" stroke-linejoin="round" d="M41 29l-4-19 11 9 12-15 12 15 11-9-4 19z"/><circle cx="60" cy="21" r="3.2" fill="#ff6fa5"/><circle cx="48" cy="23.5" r="2.2" fill="#7fd4ff"/><circle cx="72" cy="23.5" r="2.2" fill="#7fd4ff"/>` + star(10, 18, 6, gold) + star(111, 24, 5, pink) + star(106, 90, 4, gold) + star(13, 88, 4, "#d2b4ff"),
+  ][lv];
   const back = {
     cat: pair(`<path ${shape} d="M20 46L25 13l27 17z"/><path fill="${pink}" d="M28 36l2.5-14 13 8.5z"/>`),
     bunny: pair(`<ellipse ${shape} cx="42" cy="20" rx="9.5" ry="23" transform="rotate(-9 42 20)"/><ellipse fill="${pink}" cx="42" cy="22" rx="4" ry="15" transform="rotate(-9 42 22)"/>`),
@@ -172,15 +213,15 @@ function bossSvg(name) {
     : `<path class="idle-only" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="${frog ? "M42 68q18 12 36 0" : "M53 68q3.5 4.5 7 0q3.5 4.5 7 0"}"/>
        <path class="laugh-only" fill="#ff6f91" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round" d="M52 67q8 12 16 0z"/>
        <ellipse class="hurt-only" cx="60" cy="71" rx="3.5" ry="4" fill="${ink}"/>`;
-  const eyes = `<g class="idle-only blink">${pair(`<ellipse cx="${ex}" cy="${ey}" rx="6" ry="7.5" fill="${ink}"/>`)}
-      <circle cx="${ex + 2}" cy="${ey - 3}" r="2.4" fill="#fff"/><circle cx="${122 - ex}" cy="${ey - 3}" r="2.4" fill="#fff"/><circle cx="${ex - 2}" cy="${ey + 3.5}" r="1.2" fill="#fff"/><circle cx="${118 - ex}" cy="${ey + 3.5}" r="1.2" fill="#fff"/></g>
+  const eyes = `<g class="idle-only blink">${pair(`<ellipse cx="${ex}" cy="${ey}" rx="${6 * big}" ry="${7.5 * big}" fill="${ink}"/>`)}
+      <circle cx="${ex + 2}" cy="${ey - 3}" r="${2.4 * big}" fill="#fff"/><circle cx="${122 - ex}" cy="${ey - 3}" r="${2.4 * big}" fill="#fff"/><circle cx="${ex - 2}" cy="${ey + 3.5}" r="1.2" fill="#fff"/><circle cx="${118 - ex}" cy="${ey + 3.5}" r="1.2" fill="#fff"/></g>
     <g fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <g class="laugh-only">${pair(`<path d="M${ex - 6} ${ey + 3}q6-9 12 0"/>`)}</g><g class="hurt-only">${pair(`<path d="M${ex - 5} ${ey - 5}l10 5-10 5"/>`)}</g></g>`;
   return `<svg class="pal" viewBox="0 0 120 110" fill="none" aria-hidden="true"><ellipse cx="60" cy="104" rx="36" ry="5" fill="#0000002b"/>
-    ${back}<ellipse ${shape} cx="60" cy="62" rx="46" ry="38"/><ellipse cx="60" cy="82" rx="24" ry="13" fill="${pale}" opacity=".8"/>
+    ${behind}${back}<ellipse ${shape} cx="60" cy="62" rx="46" ry="38"/><ellipse cx="60" cy="82" rx="24" ry="13" fill="${pale}" opacity=".8"/>
     <ellipse cx="35" cy="38" rx="9" ry="5" fill="#fff" opacity=".5" transform="rotate(-28 35 38)"/>
     ${pair(`<ellipse ${shape} cx="40" cy="97" rx="11" ry="6.5"/>`)}${front}
-    ${pair(`<ellipse cx="${frog ? 26 : 28}" cy="${frog ? 62 : 69}" rx="7" ry="4.2" fill="#ff8fb8" opacity=".75"/>`)}${eyes}${mouth}</svg>`;
+    ${pair(`<ellipse cx="${frog ? 26 : 28}" cy="${frog ? 62 : 69}" rx="7" ry="4.2" fill="#ff8fb8" opacity=".75"/>`)}${eyes}${mouth}${wear}</svg>`;
 }
 function confetti() {
   if (!prefs.fx) return;
@@ -470,14 +511,16 @@ async function start(t, part, size) {
   const order = {};
   for (const q of qs) if (q.options) { const o = q.options.map((_, i) => i); order[q.id] = q.fixed ? o : shuffle(o); }
   const scope = (part === "weak" ? "Câu còn sai" : part || "Cả bài") + (size && ids.length === size ? `, ${size} câu` : "");
-  const hp = ids.length * 10;
-  S = { rid: crypto.randomUUID(), name: test.name, rev: test.rev, scope, ids, order, queue: ids, i: 0, answers: {}, fixes: {}, drafts: {}, retry: false, combo: 0, best: 0, hp, max: hp, saved: false, done: false, ...freshGame() };
+  const hp = formHp(ids.length);
+  S = { rid: crypto.randomUUID(), name: test.name, rev: test.rev, scope, ids, order, queue: ids, i: 0, answers: {}, fixes: {}, drafts: {}, retry: false, combo: 0, best: 0, hp, max: hp, form: 0, saved: false, done: false, ...freshGame() };
   save(); play();
 }
 async function resume(t) {
   const run = savedRun(t);
   if (!run || !(await load(t))) return;
   S = { ...freshGame(), ...run };
+  S.form ??= 0;
+  if (S.hp <= 0) { S.form++; S.hp = S.max = formHp(S.ids.length); } // lượt lưu từ bản cũ: boss đã gục thì sang hình dạng kế
   if (test.rev !== S.rev) return home();
   if (S.i >= S.queue.length) finish(); else play();
 }
@@ -487,22 +530,22 @@ function play() {
   document.title = `${test.title} – Mochi Quiz`;
   main.innerHTML = `<div class="play">
     <aside class="stage" aria-label="Bé thú">
-      <h2>${esc(bossOf(S.name).name)}</h2>
+      <h2>${esc(bossTitle(S.name, S.form))}</h2>
       <div><div class="hp"></div><div class="hpnum"><span>Tim</span><span id="hpnum"></span></div></div>
-      <div class="boss">${bossSvg(S.name)}</div>
-      <p class="say">${esc(pick(LINES.start))}</p>
+      <div class="boss">${bossSvg(S.name, S.form)}</div>
+      <p class="say"></p>
       <div class="combo"><span>Đúng liên tiếp</span><b id="combo"></b></div>
       <div class="combo pts"><span>Điểm</span><b id="points"></b></div>
     </aside>
     <section class="q"></section></div>`;
-  if (S.hp <= 0) { $(".boss").classList.add("dead"); $(".say").textContent = "Bé đã chịu thua rồi. Làm nốt để chốt điểm nhé."; }
+  aura(); say(S.form ? "reborn" : "start");
   applyPrefs(); stats(); orbit(); question();
 }
-function stats() {
-  const left = Math.ceil((S.hp / S.max) * 20);
+function stats(hold = false) { // hold: giữ thanh máu ở 0 trong lúc hình dạng cũ đang tan
+  const left = hold ? 0 : Math.ceil((S.hp / S.max) * 20);
   $(".hp").innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < left ? "on" : ""}"></i>`).join("");
   $(".hp").classList.toggle("low", left <= 6);
-  $("#hpnum").textContent = `${S.hp}/${S.max}`;
+  $("#hpnum").textContent = `${hold ? 0 : S.hp}/${S.max}`;
   $("#combo").textContent = S.combo;
   $("#points").textContent = ST.fmt(S.points);
   $(".combo").classList.toggle("hot", S.combo >= 3);
@@ -567,7 +610,7 @@ function usePower(k) {
   sfx[on ? k : "off"](); save(); drawPowers();
   const orb = $(`.orb.p-${k}`), was = !on && orb && mid(orb);
   orbit();
-  if (on) burst(k); else fade(k, was);
+  if (on) { burst(k); say("power"); } else fade(k, was);
 }
 const tick = () => { S.seconds += Math.min(300, Math.round((Date.now() - asked) / 1000)); };
 function choose(q, o) {
@@ -608,6 +651,7 @@ function skip(q) {
   S.queue = [...S.queue.slice(0, S.i), ...S.queue.slice(S.i + 1), q.id];
   save(); question();
   $("#live").textContent = "Đã để câu này xuống cuối.";
+  say("later");
 }
 function settle(q, mark, chosen) {
   $(".skip")?.remove();
@@ -619,11 +663,11 @@ function settle(q, mark, chosen) {
   if (!saved) S.combo = mark === "ok" ? S.combo + 1 : mark === "half" ? S.combo : 0;
   if (!S.retry) S.best = Math.max(S.best, S.combo);
   const dmg = (mark === "half" ? 5 : mark === "no" ? 0 : S.combo >= 6 ? 15 : S.combo >= 3 ? 12 : 10) * (double ? 2 : 1);
-  const alive = S.hp > 0;
   S.hp = Math.max(0, S.hp - dmg);
+  const evolved = S.hp <= 0; // hết máu: sang hình dạng kế, máu đầy lại
   const news = [];
   if (!S.retry) {
-    const got = ST.pointsFor(mark, S.combo, double), bonus = alive && S.hp <= 0 ? ST.KILL_BONUS : 0;
+    const got = ST.pointsFor(mark, S.combo, double), bonus = evolved ? ST.KILL_BONUS : 0;
     S.points += got + bonus;
     if (got) news.push(`+${ST.fmt(got)} điểm${double ? " nhờ Đũa thần" : ""}`);
     if (bonus) news.push(`+${bonus} điểm thắng bé thú`);
@@ -633,7 +677,8 @@ function settle(q, mark, chosen) {
   S.aid = null;
   S.i++;
   $(".powers")?.remove(); $(".phint")?.remove();
-  save(); stats(); act(mark, dmg, alive);
+  if (evolved) { S.form++; S.hp = S.max = formHp(S.ids.length); news.push(EVOLVE_NEWS); }
+  save(); stats(evolved); act(mark, dmg, evolved);
   if (double && dmg) strike();
   if (saved) { block(); $(".combo").classList.add("kept"); }
   if (prefs.fx) navigator.vibrate?.(mark === "ok" ? 15 : mark === "half" ? [10, 40, 10] : [30, 60, 30]); // rung nhẹ trên điện thoại Android
@@ -652,10 +697,9 @@ function settle(q, mark, chosen) {
   const phone = matchMedia("(max-width: 820px)").matches, to = (phone && $(".opt.ok, .answer")) || $("#next");
   to.scrollIntoView({ block: phone ? "start" : "nearest", behavior: prefs.fx ? "smooth" : "auto" });
 }
-function act(mark, dmg, alive) {
-  if (!alive) return;
+function act(mark, dmg, evolved) {
   const boss = $(".boss");
-  boss.classList.remove("hurt", "laugh");
+  boss.classList.remove("hurt", "laugh", "born");
   void boss.offsetWidth; // chạy lại hiệu ứng
   if (dmg && prefs.fx) {
     $(".dmg")?.remove();
@@ -663,19 +707,33 @@ function act(mark, dmg, alive) {
     d.className = dmg >= 20 ? "dmg big" : "dmg"; d.textContent = `−${dmg}`; d.onanimationend = () => d.remove();
     boss.append(d);
   }
-  if (S.hp <= 0) { boss.classList.add("dead"); $(".say").textContent = pick(LINES.dead); if (prefs.game) { sfx.win(); confetti(); } return; }
+  if (evolved) { // hình dạng cũ tan đi, rồi hình dạng kế hiện ra
+    boss.classList.add("dead"); say("dead");
+    if (prefs.game) { sfx.win(); confetti(); }
+    const run = S;
+    setTimeout(() => { if (S === run && boss.isConnected) reborn(boss); }, prefs.fx ? 1100 : 300);
+    return;
+  }
   boss.classList.add(mark === "no" ? "laugh" : "hurt");
-  boss.onanimationend = (e) => { if (e.target.tagName === "svg") boss.classList.remove("hurt", "laugh"); };
-  $(".say").textContent = pick(LINES[mark === "ok" ? (S.combo >= 3 ? "crit" : "hit") : mark === "half" ? "half" : "miss"]);
+  boss.onanimationend = (e) => { if (e.target.tagName === "svg") boss.classList.remove("hurt", "laugh", "born"); };
+  say(mark === "ok" ? (S.combo >= 3 ? "crit" : S.hp / S.max <= .3 ? "low" : "hit") : mark === "half" ? "half" : "miss");
+}
+function reborn(boss) {
+  boss.querySelector(":scope > svg").outerHTML = bossSvg(S.name, S.form);
+  boss.classList.remove("dead", "hurt", "laugh");
+  boss.classList.add("born");
+  $(".stage h2").textContent = bossTitle(S.name, S.form);
+  aura(); stats(); say("reborn");
+  if (prefs.game) sfx.evolve();
 }
 function next() { if (S.i >= S.queue.length) finish(); else question(); }
 
 /* ---------- Kết quả ---------- */
 async function finish() {
   const left = missed();
-  const sum = points(), total = S.ids.length, dead = S.hp <= 0;
+  const sum = points(), total = S.ids.length, dead = (S.form ?? 0) > 0;
   const groups = [...new Set(test.questions.filter((q) => S.ids.includes(q.id)).map((q) => q.section))].map((s) => { const ids = S.ids.filter((id) => byId(id).section === s); return [s, points(ids), ids.length]; });
-  const head = !prefs.game ? "Xong bài" : dead ? `Đã thắng bé ${bossOf(S.name).name}` : `Bé ${bossOf(S.name).name} còn ${S.hp} tim`;
+  const head = !prefs.game ? "Xong bài" : dead ? `Đã thắng bé ${bossOf(S.name).name} ${S.form} lần` : `Bé ${bossOf(S.name).name} còn ${S.hp} tim`;
   const note = left.length ? (dead || !prefs.game ? `Còn ${left.length} câu chưa vững. Làm lại ngay khi còn nhớ lời giải thích nhé.` : `Làm lại ${left.length} câu sai để thắng nốt nhé.`) : S.retry ? "Bạn đã sửa được hết các câu sai." : "Không sai câu nào.";
   main.innerHTML = `<div class="end ${prefs.game ? "" : "plain"}">
     <section class="verdict"><div><h1 tabindex="-1">${esc(head)}</h1><p>${note}</p><p class="small" style="color:var(--stage-soft)">Điểm tính theo lần trả lời đầu.</p></div>
@@ -758,7 +816,7 @@ document.addEventListener("keydown", (e) => {
 applyPrefs();
 async function boot() {
   try {
-    ST = await import("./stats.mjs?v=e00b58e8");
+    ST = await import("./stats.mjs?v=c548e9ea");
   } catch (e) {
     main.innerHTML = `<p class="error">${esc(e.message)}</p><p><button class="btn" id="again">Thử lại</button></p>`;
     $("#again").onclick = boot;

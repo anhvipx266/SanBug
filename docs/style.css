@@ -194,6 +194,10 @@ details[open] summary { margin-bottom: 12px; }
 .boss > :is(.slash, .guard, .dmg) { z-index: 3; }
 .orb { position: absolute; left: 0; top: 0; width: 21%; offset-path: ellipse(64% 24% at 50% 58%); offset-rotate: 0deg; filter: drop-shadow(0 0 7px var(--p)); z-index: 2; animation: orbit 6s linear infinite; }
 @keyframes orbit { 0% { offset-distance: 0%; z-index: 2; transform: scale(1); } 25% { transform: scale(1.2); } 49.9% { z-index: 2; } 50% { z-index: 0; transform: scale(1); } 75% { transform: scale(.65); } 99.9% { z-index: 0; } 100% { offset-distance: 100%; z-index: 2; transform: scale(1); } }
+/* Hình dạng kế hiện ra, kèm quầng sáng đậm dần theo hình dạng */
+.boss > svg { filter: drop-shadow(0 0 var(--aura-size, 0) var(--aura, transparent)); }
+.boss.born > svg { animation: born .7s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes born { from { transform: scale(.15) rotate(-25deg); opacity: 0; } 60% { opacity: 1; } }
 .boss.dead .orb { opacity: 0; transition: opacity .3s; }
 .opts { position: relative; }
 .beam { position: absolute; inset: 0 -8px; overflow: hidden; pointer-events: none; }
